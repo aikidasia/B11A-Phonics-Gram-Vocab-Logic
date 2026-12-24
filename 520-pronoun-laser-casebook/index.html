@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Pronoun Laser Casebook</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <div id="app-shell">
+    <!-- Top Detective HUD -->
+    <header id="hud-bar" class="hidden" aria-label="Detective HUD">
+      <div class="hud-group hud-left">
+        <div class="hud-pill hud-case">
+          <span id="hud-case-code" class="mono">CASE #01</span>
+          <span id="hud-case-progress" class="hud-sub">1 / 10</span>
+        </div>
+        <div class="hud-pill hud-skill" id="hud-skill-pill">Singular Pronouns</div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-pill hud-stat">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="mono hud-val">0</span>
+        </div>
+        <div class="hud-pill hud-stat">
+          <span class="hud-label">STREAK</span>
+          <span id="hud-streak" class="mono hud-val streak-val">0</span>
+        </div>
+        <div class="hud-pill hud-timer hidden" id="hud-timer-pill">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="mono hud-val">75s</span>
+        </div>
+        <div class="hud-pill hud-shuffle hidden" id="hud-shuffle-pill">
+          <span class="hud-label">SHIFT</span>
+          <span id="hud-shuffle" class="mono hud-val">20s</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <button id="btn-hint" class="hud-btn" type="button" title="Highlight a clue (H)">
+          Hint
+        </button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle Audio (M)" aria-pressed="false">
+          Sound: On
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Corkboard Case Stage -->
+    <main id="board-stage">
+      <section id="case-folder" class="hidden" aria-live="polite">
+        <div class="folder-tab">
+          <span id="folder-code" class="mono">CASE #01</span>
+          <span id="folder-title">The Missing Brass Key</span>
+          <span id="folder-links-badge" class="mono links-badge">0 / 2 LINKED</span>
+        </div>
+
+        <div class="folder-body">
+          <span class="thumbtack tack-tl" aria-hidden="true"></span>
+          <span class="thumbtack tack-tr" aria-hidden="true"></span>
+
+          <div class="folder-header-row">
+            <p id="folder-brief" class="folder-brief">
+              Link each glowing pronoun pin to the exact noun it replaces.
+            </p>
+            <div id="input-tip" class="input-tip">Drag or tap pins to link</div>
+          </div>
+
+          <div id="sentences-list" class="sentences-list"></div>
+
+          <div id="feedback-bar" class="feedback-bar" role="status" aria-live="polite">
+            Select a glowing pronoun pin and link it to its matching noun antecedent.
+          </div>
+
+          <!-- CASE CLOSED Stamp -->
+          <div id="case-stamp" class="case-stamp hidden" aria-hidden="true">
+            <div class="stamp-inner mono">CASE CLOSED</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Foreground Neon Laser-Yarn Canvas -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay">
+    <div class="dossier-card title-card">
+      <div class="dossier-eyebrow mono">CLARITY DETECTIVE BUREAU • GRADES 3–5</div>
+      <h1 class="dossier-title">Pronoun Laser Casebook</h1>
+      <p class="dossier-subtitle">
+        Pin glowing neon yarn from each pronoun back to its exact noun antecedent, and repair ambiguous witness clues before they confuse the case.
+      </p>
+
+      <div class="title-legend">
+        <div class="legend-item">
+          <span class="legend-chip chip-pronoun">she / they</span>
+          <span>Glowing Pronoun Pin</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-chip chip-noun">Detective Nora</span>
+          <span>Noun Antecedent</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-chip chip-ambig">! her</span>
+          <span>Ambiguous Repair</span>
+        </div>
+      </div>
+
+      <div id="title-best-row" class="title-best-row mono hidden">
+        BEST SCORE: <span id="title-best-score">0</span> • CASES SOLVED: <span id="title-best-cases">0</span>/10
+      </div>
+
+      <div class="overlay-actions">
+        <button id="btn-start" class="primary-cta" type="button">Open Casebook</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ambiguous Pronoun Repair Modal -->
+  <div id="clarify-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="clarify-title">
+    <div class="dossier-card clarify-card">
+      <div class="clarify-badge mono">AMBIGUITY ALERT</div>
+      <h2 id="clarify-title" class="clarify-heading">Clarify Statement</h2>
+      <p id="clarify-prompt" class="clarify-prompt"></p>
+      <div id="clarify-original" class="clarify-original"></div>
+      <div id="clarify-options" class="clarify-options"></div>
+      <div id="clarify-feedback" class="clarify-feedback"></div>
+      <div class="clarify-footer">
+        <button id="btn-clarify-cancel" class="secondary-btn" type="button">Back to Board</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Case Closed Summary Overlay -->
+  <div id="case-clear-overlay" class="overlay hidden">
+    <div class="dossier-card summary-card">
+      <div class="summary-stamp mono">CASE CLOSED</div>
+      <h2 id="clear-title" class="summary-heading">The Missing Brass Key</h2>
+      <p id="clear-skill" class="summary-skill"></p>
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span class="stat-label mono">CASE BONUS</span>
+          <span id="clear-bonus" class="stat-num mono">+250</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label mono">TOTAL SCORE</span>
+          <span id="clear-score" class="stat-num mono">250</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label mono">STREAK</span>
+          <span id="clear-streak" class="stat-num mono">4</span>
+        </div>
+      </div>
+      <div class="overlay-actions">
+        <button id="btn-next-case" class="primary-cta" type="button">Next Case File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Time Expired / Retry Overlay -->
+  <div id="gameover-overlay" class="overlay hidden">
+    <div class="dossier-card summary-card">
+      <div class="summary-stamp stamp-red mono">TIME EXPIRED</div>
+      <h2 id="gameover-title" class="summary-heading">Case Went Cold</h2>
+      <p class="summary-skill">
+        The clock ran out on this evidence board, Detective. Reset the timer and untangle the clues again!
+      </p>
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span class="stat-label mono">SCORE</span>
+          <span id="gameover-score" class="stat-num mono">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label mono">CASES CLEARED</span>
+          <span id="gameover-cases" class="stat-num mono">0</span>
+        </div>
+      </div>
+      <div class="overlay-actions">
+        <button id="btn-retry-case" class="primary-cta" type="button">Retry Case</button>
+        <button id="btn-restart-all" class="secondary-btn" type="button">Case #01</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Overlay -->
+  <div id="victory-overlay" class="overlay hidden">
+    <div class="dossier-card summary-card">
+      <div class="summary-stamp stamp-gold mono">ALL 10 CASES SOLVED</div>
+      <h2 class="summary-heading">Master Clarity Detective</h2>
+      <p class="summary-skill">
+        Every pronoun pin is locked to its antecedent and every ambiguous witness note is crystal clear!
+      </p>
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span class="stat-label mono">FINAL SCORE</span>
+          <span id="victory-score" class="stat-num mono">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label mono">BEST STREAK</span>
+          <span id="victory-streak" class="stat-num mono">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label mono">HIGH SCORE</span>
+          <span id="victory-best" class="stat-num mono">0</span>
+        </div>
+      </div>
+      <div class="overlay-actions">
+        <button id="btn-play-again" class="primary-cta" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

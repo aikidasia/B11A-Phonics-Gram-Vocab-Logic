@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Syntax Span Inspector — Subject-Predicate Bridge Balance</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bp-deep: #071936;
+      --bp-panel: rgba(9, 29, 62, 0.90);
+      --bp-panel-solid: #0b244d;
+      --bp-cyan: #5ce1e6;
+      --bp-cyan-dim: rgba(92, 225, 230, 0.35);
+      --bp-white: #f0f8ff;
+      --bp-green: #2ee88a;
+      --bp-green-bg: rgba(16, 86, 56, 0.92);
+      --bp-amber: #ffbe3d;
+      --bp-amber-bg: rgba(94, 58, 12, 0.92);
+      --bp-red: #ff5252;
+      --bp-red-bg: rgba(102, 20, 26, 0.94);
+      --bp-steel: #1c3d6e;
+      --font-ui: 'Chakra Petch', system-ui, sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bp-deep);
+      color: var(--bp-white);
+      font-family: var(--font-ui);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Overlay container */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: nowrap;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      background: var(--bp-panel);
+      border: 1.5px solid var(--bp-cyan-dim);
+      border-radius: 6px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--bp-cyan);
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--bp-white);
+      line-height: 1;
+    }
+
+    .integrity-bolts {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bolt-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      border: 1.5px solid var(--bp-green);
+      background: rgba(46, 232, 138, 0.28);
+      box-shadow: 0 0 6px rgba(46, 232, 138, 0.45);
+      transition: all 0.2s ease;
+    }
+
+    .bolt-icon.lost {
+      border-color: rgba(255, 82, 82, 0.45);
+      background: rgba(255, 82, 82, 0.1);
+      box-shadow: none;
+      opacity: 0.4;
+    }
+
+    #load-gauge-pill {
+      min-width: 148px;
+      justify-content: center;
+      transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #load-gauge-pill.safe {
+      background: var(--bp-green-bg);
+      border-color: var(--bp-green);
+      box-shadow: 0 0 14px rgba(46, 232, 138, 0.35);
+    }
+
+    #load-gauge-pill.caution {
+      background: var(--bp-amber-bg);
+      border-color: var(--bp-amber);
+      box-shadow: 0 0 14px rgba(255, 190, 61, 0.35);
+    }
+
+    #load-gauge-pill.danger {
+      background: var(--bp-red-bg);
+      border-color: var(--bp-red);
+      box-shadow: 0 0 18px rgba(255, 82, 82, 0.55);
+      animation: pulseDanger 0.55s infinite alternate;
+    }
+
+    @keyframes pulseDanger {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+
+    .gauge-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--bp-green);
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    #load-gauge-pill.caution .gauge-dot { background: var(--bp-amber); }
+    #load-gauge-pill.danger .gauge-dot { background: var(--bp-red); }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 12px;
+      background: var(--bp-panel);
+      border: 1.5px solid var(--bp-cyan-dim);
+      border-radius: 6px;
+      color: var(--bp-white);
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      pointer-events: auto;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--bp-cyan);
+      background: rgba(20, 56, 108, 0.95);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Alert / Hint Banner (upper middle, below top HUD) */
+    #banner-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      pointer-events: none;
+    }
+
+    #heavy-alert-banner {
+      background: linear-gradient(90deg, rgba(160, 26, 26, 0.95), rgba(204, 104, 14, 0.95), rgba(160, 26, 26, 0.95));
+      border: 2px solid #ffbe3d;
+      border-radius: 6px;
+      padding: 6px 18px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 4px 16px rgba(255, 82, 82, 0.5);
+      animation: pulseDanger 0.5s infinite alternate;
+    }
+
+    #hint-banner {
+      background: rgba(7, 25, 54, 0.88);
+      border: 1.5px solid var(--bp-cyan);
+      border-radius: 999px;
+      padding: 5px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #e6fbff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    /* Center Interactive Beam Stage (floats cleanly above the bridge road deck between the towers) */
+    #beam-stage {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 14px;
+      padding: 8px 16px 4px;
+      pointer-events: none;
+      margin-top: 2px;
+    }
+
+    .beam-card {
+      pointer-events: auto;
+      position: relative;
+      background: linear-gradient(180deg, rgba(14, 42, 84, 0.96) 0%, rgba(9, 28, 58, 0.96) 100%);
+      border: 2.5px solid var(--bp-cyan);
+      border-radius: 8px;
+      padding: 12px 16px 14px;
+      min-width: 280px;
+      max-width: 660px;
+      width: min(620px, 86vw);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #beam-stage.dual-beams .beam-card {
+      width: min(460px, 46vw);
+      min-width: 240px;
+      padding: 10px 12px 12px;
+    }
+
+    .beam-card.state-complete {
+      border-color: var(--bp-green);
+      box-shadow: 0 8px 26px rgba(46, 232, 138, 0.28), inset 0 0 16px rgba(46, 232, 138, 0.12);
+      transform: rotate(0deg);
+    }
+
+    .beam-card.state-fragment-subject {
+      border-color: var(--bp-amber);
+      box-shadow: 0 8px 24px rgba(255, 190, 61, 0.26);
+      transform: rotate(2.1deg);
+    }
+
+    .beam-card.state-fragment-predicate {
+      border-color: var(--bp-amber);
+      box-shadow: 0 8px 24px rgba(255, 190, 61, 0.26);
+      transform: rotate(-2.1deg);
+    }
+
+    .beam-card.state-runon {
+      border-color: var(--bp-red);
+      box-shadow: 0 8px 28px rgba(255, 82, 82, 0.34);
+      transform: translateY(3px);
+    }
+
+    .beam-card.active-target {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    .beam-card.shake {
+      animation: beamShake 0.35s ease;
+    }
+
+    @keyframes beamShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1.5deg); }
+      45% { transform: translateX(8px) rotate(1.5deg); }
+      70% { transform: translateX(-5px); }
+    }
+
+    .beam-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .beam-tag {
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(92, 225, 230, 0.16);
+      color: var(--bp-cyan);
+      border: 1px solid rgba(92, 225, 230, 0.4);
+    }
+
+    .beam-status {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .beam-status.ok {
+      background: rgba(46, 232, 138, 0.2);
+      color: var(--bp-green);
+      border: 1px solid var(--bp-green);
+    }
+
+    .beam-status.warn {
+      background: rgba(255, 190, 61, 0.2);
+      color: var(--bp-amber);
+      border: 1px solid var(--bp-amber);
+    }
+
+    .beam-status.err {
+      background: rgba(255, 82, 82, 0.24);
+      color: #ff8a8a;
+      border: 1px solid var(--bp-red);
+    }
+
+    .beam-sentence-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+      min-height: 52px;
+    }
+
+    #beam-stage.dual-beams .beam-sentence-row {
+      font-size: 16px;
+      min-height: 46px;
+    }
+
+    .clause-chunk {
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .clause-chunk.subject-chunk {
+      border-bottom: 3px solid var(--bp-cyan);
+    }
+
+    .clause-chunk.predicate-chunk {
+      border-bottom: 3px solid #9be7ff;
+    }
+
+    .clause-chunk.repaired-chunk {
+      border-color: var(--bp-green);
+      background: rgba(46, 232, 138, 0.18);
+      color: #d8ffec;
+    }
+
+    .drop-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 165px;
+      min-height: 44px;
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 2px dashed var(--bp-amber);
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 190, 61, 0.14),
+        rgba(255, 190, 61, 0.14) 8px,
+        rgba(255, 190, 61, 0.05) 8px,
+        rgba(255, 190, 61, 0.05) 16px
+      );
+      color: var(--bp-amber);
+      font-size: 14px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+    }
+
+    .drop-slot.drag-over {
+      transform: scale(1.06);
+      border-style: solid;
+      border-color: var(--bp-green);
+      background: rgba(46, 232, 138, 0.25);
+      color: #fff;
+    }
+
+    .split-seam {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 96px;
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 2px solid var(--bp-red);
+      background: rgba(255, 82, 82, 0.28);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 0 14px rgba(255, 82, 82, 0.5);
+      animation: pulseDanger 0.65s infinite alternate;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    }
+
+    .split-seam:hover, .split-seam.drag-over {
+      transform: scale(1.08);
+      background: rgba(46, 232, 138, 0.38);
+      border-color: var(--bp-green);
+      box-shadow: 0 0 18px rgba(46, 232, 138, 0.65);
+    }
+
+    .split-badge-fixed {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 10px;
+      border-radius: 5px;
+      background: rgba(46, 232, 138, 0.26);
+      border: 1.5px solid var(--bp-green);
+      color: var(--bp-green);
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .approve-btn {
+      margin-top: 8px;
+      width: 100%;
+      min-height: 40px;
+      border-radius: 6px;
+      border: 1.5px solid var(--bp-green);
+      background: rgba(46, 232, 138, 0.22);
+      color: #e6fff3;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .approve-btn:hover {
+      background: rgba(46, 232, 138, 0.35);
+    }
+
+    .approve-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Bottom Inspector's Tool Tray */
+    #tray-dock {
+      pointer-events: auto;
+      align-self: center;
+      width: min(920px, 96vw);
+      background: linear-gradient(180deg, rgba(10, 31, 66, 0.94) 0%, rgba(6, 20, 44, 0.96) 100%);
+      border: 2px solid var(--bp-cyan-dim);
+      border-radius: 10px;
+      padding: 10px 14px;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tray-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--bp-cyan);
+    }
+
+    .tray-plates {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tray-plate {
+      position: relative;
+      min-height: 48px;
+      padding: 8px 16px;
+      border-radius: 7px;
+      border: 2px solid var(--bp-cyan);
+      background: linear-gradient(180deg, #163b70 0%, #0e2850 100%);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: grab;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+      touch-action: none;
+    }
+
+    .tray-plate:hover {
+      transform: translateY(-2px);
+      border-color: #ffffff;
+      box-shadow: 0 6px 14px rgba(92, 225, 230, 0.3);
+    }
+
+    .tray-plate.selected {
+      border-color: var(--bp-green);
+      background: linear-gradient(180deg, #155846 0%, #0d3a2f 100%);
+      box-shadow: 0 0 14px rgba(46, 232, 138, 0.5);
+      transform: translateY(-3px);
+    }
+
+    .tray-plate.split-tool {
+      border-color: var(--bp-amber);
+      min-width: 128px;
+    }
+
+    .plate-sub {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--bp-cyan);
+      opacity: 0.9;
+    }
+
+    .tray-plate.split-tool .plate-sub {
+      color: var(--bp-amber);
+    }
+
+    .tray-complete-msg {
+      text-align: center;
+      padding: 10px 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--bp-green);
+      letter-spacing: 0.04em;
+    }
+
+    /* Floating Drag Ghost */
+    #drag-ghost {
+      position: fixed;
+      z-index: 100;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1.06);
+      padding: 9px 18px;
+      border-radius: 7px;
+      border: 2px solid var(--bp-green);
+      background: rgba(16, 62, 108, 0.96);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 16px;
+      font-weight: 700;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6), 0 0 16px rgba(46, 232, 138, 0.45);
+      white-space: nowrap;
+    }
+
+    /* Fullscreen Modal Screens (Title & Game Over / Shift Complete) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(7, 25, 54, 0.45) 0%, rgba(4, 14, 34, 0.82) 100%);
+      pointer-events: auto;
+    }
+
+    .blueprint-modal {
+      position: relative;
+      width: min(680px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(11, 36, 77, 0.95) 0%, rgba(7, 23, 52, 0.97) 100%);
+      border: 2.5px solid var(--bp-cyan);
+      border-radius: 12px;
+      padding: 22px 26px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      text-align: center;
+    }
+
+    .modal-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 14px;
+    }
+
+    .mascot-frame {
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      border: 2px solid var(--bp-cyan);
+      background: radial-gradient(circle, rgba(92, 225, 230, 0.18), rgba(7, 25, 54, 0.85));
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .mascot-frame img {
+      width: 92px;
+      height: auto;
+      display: block;
+    }
+
+    .title-block {
+      text-align: left;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--bp-cyan);
+      margin-bottom: 4px;
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 38px);
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .game-subtitle {
+      margin: 6px 0 0;
+      font-size: 15px;
+      color: #c9e6ff;
+      line-height: 1.35;
+    }
+
+    .cue-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+      text-align: left;
+    }
+
+    .cue-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(92, 225, 230, 0.35);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .cue-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--bp-amber);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .cue-card:nth-child(2) .cue-title { color: var(--bp-red); }
+    .cue-card:nth-child(3) .cue-title { color: var(--bp-green); }
+
+    .cue-desc {
+      font-size: 13px;
+      color: #e4f3ff;
+      line-height: 1.3;
+    }
+
+    .primary-cta {
+      min-height: 50px;
+      padding: 12px 32px;
+      border-radius: 8px;
+      border: 2px solid #8effc6;
+      background: linear-gradient(180deg, #24c977 0%, #168f54 100%);
+      color: #ffffff;
+      font-family: var(--font-ui);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(46, 232, 138, 0.4);
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(92, 225, 230, 0.35);
+      border-radius: 8px;
+      padding: 10px 8px;
+    }
+
+    .stat-box-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--bp-cyan);
+      font-weight: 700;
+    }
+
+    .stat-box-val {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-top: 4px;
+    }
+
+    /* Compact Landscape Phone Adjustments (e.g., 844x390) */
+    @media (max-height: 480px) {
+      #ui-overlay {
+        padding: 6px 10px;
+      }
+      .hud-pill {
+        padding: 4px 8px;
+        gap: 5px;
+      }
+      .hud-label { font-size: 10px; }
+      .hud-value { font-size: 14px; }
+      #hint-banner {
+        font-size: 12px;
+        padding: 3px 12px;
+      }
+      #heavy-alert-banner {
+        font-size: 12px;
+        padding: 4px 12px;
+      }
+      #beam-stage {
+        margin-top: 1vh;
+        gap: 8px;
+      }
+      .beam-card {
+        padding: 6px 10px 8px;
+        width: min(500px, 62vw);
+        min-width: 220px;
+      }
+      .beam-sentence-row {
+        font-size: 15px;
+        min-height: 40px;
+        gap: 5px;
+      }
+      .drop-slot, .split-seam {
+        min-height: 36px;
+        font-size: 12px;
+        padding: 4px 10px;
+      }
+      #tray-dock {
+        padding: 6px 10px;
+        gap: 5px;
+      }
+      .tray-plate {
+        min-height: 44px;
+        padding: 5px 12px;
+        font-size: 14px;
+      }
+      .blueprint-modal {
+        padding: 12px 16px;
+      }
+      .mascot-frame {
+        width: 68px;
+        height: 68px;
+      }
+      .mascot-frame img {
+        width: 64px;
+      }
+      .cue-grid {
+        margin: 8px 0 10px;
+      }
+      .cue-card {
+        padding: 6px 8px;
+      }
+      .cue-desc { font-size: 12px; }
+      .primary-cta {
+        min-height: 44px;
+        padding: 8px 24px;
+        font-size: 15px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .cue-grid {
+        grid-template-columns: 1fr;
+      }
+      .modal-top-row {
+        flex-direction: column;
+        text-align: center;
+      }
+      .title-block {
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="ui-overlay">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Integrity</span>
+          <div id="hud-integrity" class="integrity-bolts" aria-label="Bridge Integrity"></div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div id="load-gauge-pill" class="hud-pill safe">
+          <span class="gauge-dot"></span>
+          <span id="hud-gauge-text" class="hud-value" style="font-size:13px;">LOAD: BALANCED</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">Truck</span>
+          <span id="hud-truck" class="hud-value">1/10</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Audio">AUDIO ON</button>
+      </div>
+    </div>
+
+    <!-- Alert & Hint Banners -->
+    <div id="banner-zone" class="hidden">
+      <div id="heavy-alert-banner" class="hidden">⚠ OVERSIZED HEAVY LOAD — REPAIR 2 BEAMS!</div>
+      <div id="hint-banner" class="hidden"></div>
+    </div>
+
+    <!-- Center Active Sentence Beam(s) -->
+    <div id="beam-stage" class="hidden"></div>
+
+    <!-- Bottom Inspector Tray -->
+    <div id="tray-dock" class="hidden">
+      <div class="tray-header">
+        <span id="tray-title">INSPECTOR'S REPAIR TRAY</span>
+        <span id="tray-instruction">Drag a plate onto the slot (or tap to place)</span>
+      </div>
+      <div id="tray-plates" class="tray-plates"></div>
+    </div>
+  </div>
+
+  <!-- Drag Ghost -->
+  <div id="drag-ghost" class="hidden"></div>
+
+  <!-- Title Modal -->
+  <div id="title-modal" class="modal-backdrop">
+    <div class="blueprint-modal">
+      <div class="modal-top-row">
+        <div class="mascot-frame">
+          <img src="assets/sprites/inspector_mascot.png" alt="Civil-Grammar Bridge Inspector">
+        </div>
+        <div class="title-block">
+          <div class="kicker">BLUEPRINT SPEC // GRADES 2–5</div>
+          <h1 class="game-title">SYNTAX SPAN INSPECTOR</h1>
+          <p class="game-subtitle">Balance Subject &amp; Predicate girders before cargo trucks cross the canyon!</p>
+        </div>
+      </div>
+
+      <div class="cue-grid">
+        <div class="cue-card">
+          <div class="cue-title">1. Fix Fragments</div>
+          <div class="cue-desc">Drag a missing <strong>Subject</strong> (who/what) or <strong>Predicate</strong> (action) onto the glowing slot.</div>
+        </div>
+        <div class="cue-card">
+          <div class="cue-title">2. Split Run-Ons</div>
+          <div class="cue-desc">Tap the red <strong>SPLIT</strong> seam or drag a <strong>.</strong> / <strong>, and</strong> / <strong>, but</strong> to divide fused clauses.</div>
+        </div>
+        <div class="cue-card">
+          <div class="cue-title">3. Oversized Loads</div>
+          <div class="cue-desc">When heavy haulers approach, repair <strong>2 beams</strong> fast before the load shifts!</div>
+        </div>
+      </div>
+
+      <button id="btn-start" class="primary-cta" type="button">START INSPECTION</button>
+    </div>
+  </div>
+
+  <!-- Summary / Game Over Modal -->
+  <div id="summary-modal" class="modal-backdrop hidden">
+    <div class="blueprint-modal">
+      <div class="modal-top-row">
+        <div class="mascot-frame">
+          <img src="assets/sprites/inspector_mascot.png" alt="Civil-Grammar Bridge Inspector">
+        </div>
+        <div class="title-block">
+          <div id="summary-kicker" class="kicker">INSPECTION REPORT</div>
+          <h2 id="summary-title" class="game-title">SHIFT COMPLETE!</h2>
+          <p id="summary-subtitle" class="game-subtitle">All cargo crossed safely across the canyon span.</p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-box-label">Final Score</div>
+          <div id="stat-score" class="stat-box-val">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Beams Fixed</div>
+          <div id="stat-fixed" class="stat-box-val">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Accuracy</div>
+          <div id="stat-accuracy" class="stat-box-val">100%</div>
+        </div>
+      </div>
+
+      <button id="btn-restart" class="primary-cta" type="button">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
