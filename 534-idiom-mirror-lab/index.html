@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="pillowfort:mobile-ready">
+    <title>Idiom Mirror Lab</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+    <style>
+      @font-face {
+        font-family: 'Spectral';
+        src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Spectral';
+        src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'VarelaRound';
+        src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+
+      :root {
+        --parchment: #fbf3e1;
+        --parchment-deep: #f0dfb8;
+        --wood-dark: #2c180d;
+        --wood-mid: #4e2b17;
+        --brass: #d9a441;
+        --brass-light: #f6d584;
+        --teal-magic: #2bb3a3;
+        --teal-glow: #6ce5d8;
+        --ink: #2b1b12;
+        --crimson: #a82c2c;
+        --emerald: #207d57;
+      }
+
+      * {
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100vw;
+        height: 100dvh;
+        overflow: hidden;
+        background: #1b110a;
+        font-family: 'VarelaRound', sans-serif;
+        color: var(--ink);
+      }
+
+      #game-container {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+        z-index: 0;
+      }
+
+      #game-container canvas {
+        display: block;
+        touch-action: none;
+      }
+
+      #ui-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+          env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* ===== TITLE OVERLAY ===== */
+      #title-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at center, rgba(24, 13, 7, 0.45), rgba(14, 7, 3, 0.82));
+        pointer-events: auto;
+        padding: 20px;
+      }
+
+      .title-card {
+        max-width: 560px;
+        width: 100%;
+        background: linear-gradient(180deg, var(--parchment), var(--parchment-deep));
+        border: 4px solid var(--wood-mid);
+        box-shadow:
+          0 0 0 3px var(--brass),
+          0 18px 48px rgba(0, 0, 0, 0.65);
+        border-radius: 22px;
+        padding: 28px 32px;
+        text-align: center;
+      }
+
+      .title-emblem {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 10px;
+      }
+
+      .title-emblem img {
+        height: 76px;
+        width: auto;
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));
+      }
+
+      .title-card h1 {
+        font-family: 'Spectral', serif;
+        font-weight: 700;
+        font-size: clamp(30px, 4.4vw, 46px);
+        margin: 0 0 8px;
+        color: var(--wood-dark);
+        letter-spacing: 0.4px;
+      }
+
+      .title-subtitle {
+        font-size: clamp(14px, 1.8vw, 17px);
+        line-height: 1.45;
+        color: #533622;
+        margin: 0 0 22px;
+      }
+
+      .btn-primary {
+        pointer-events: auto;
+        cursor: pointer;
+        border: 3px solid var(--wood-dark);
+        border-radius: 14px;
+        background: linear-gradient(180deg, #2fb886, #1c7c57);
+        color: #fffdf8;
+        font-family: 'Spectral', serif;
+        font-weight: 700;
+        font-size: 19px;
+        padding: 12px 26px;
+        min-height: 46px;
+        box-shadow:
+          0 4px 0 var(--wood-dark),
+          inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        transition: transform 0.08s ease, filter 0.12s ease;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        filter: brightness(1.07);
+      }
+
+      .btn-primary:active:not(:disabled) {
+        transform: translateY(2px);
+        box-shadow: 0 2px 0 var(--wood-dark);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+
+      .btn-primary.is-next {
+        background: linear-gradient(180deg, #e5a93c, #b57718);
+        color: #211207;
+      }
+
+      /* ===== TOP HUD BAR ===== */
+      #hud-bar {
+        position: absolute;
+        top: 12px;
+        left: 16px;
+        right: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        pointer-events: none;
+      }
+
+      .hud-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        pointer-events: auto;
+      }
+
+      .hud-pill {
+        background: rgba(34, 19, 10, 0.88);
+        border: 2px solid var(--brass);
+        color: #fdf4df;
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      }
+
+      .hud-pill strong {
+        color: var(--brass-light);
+      }
+
+      .streak-pip {
+        font-size: 15px;
+        color: rgba(255, 255, 255, 0.28);
+        transition: color 0.2s ease, transform 0.2s ease;
+      }
+
+      .streak-pip.filled {
+        color: #ffd166;
+        text-shadow: 0 0 8px rgba(255, 209, 102, 0.8);
+      }
+
+      .hud-btn {
+        pointer-events: auto;
+        cursor: pointer;
+        background: linear-gradient(180deg, #5d351d, #3b1f0f);
+        border: 2px solid var(--brass);
+        color: #fff5df;
+        border-radius: 12px;
+        padding: 7px 14px;
+        min-height: 40px;
+        font-family: 'VarelaRound', sans-serif;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+      }
+
+      .hud-btn:hover {
+        filter: brightness(1.12);
+      }
+
+      /* ===== SPLIT STAGE ===== */
+      #split-stage {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      /* Left mirror nameplate & owl clue scroll aligned dynamically to Phaser mirrorRect */
+      #mirror-overlay {
+        position: absolute;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 16px;
+      }
+
+      .mirror-top-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+      }
+
+      .mirror-badge {
+        background: rgba(34, 18, 9, 0.88);
+        border: 2px solid var(--brass);
+        color: #ffe8b3;
+        font-size: 12px;
+        letter-spacing: 0.9px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      }
+
+      .mirror-badge.figurative {
+        background: rgba(16, 78, 69, 0.92);
+        border-color: var(--teal-glow);
+        color: #e2fffb;
+      }
+
+      .btn-replay-mini {
+        pointer-events: auto;
+        cursor: pointer;
+        background: rgba(34, 18, 9, 0.88);
+        border: 2px solid var(--teal-glow);
+        color: #d9fff9;
+        font-size: 12px;
+        padding: 5px 11px;
+        border-radius: 999px;
+      }
+
+      .mirror-bottom-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        align-items: flex-start;
+      }
+
+      .mirror-caption {
+        background: rgba(251, 243, 225, 0.94);
+        border: 2px solid var(--wood-mid);
+        color: var(--wood-dark);
+        font-family: 'Spectral', serif;
+        font-weight: 700;
+        font-size: 14px;
+        padding: 5px 12px;
+        border-radius: 10px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+        max-width: 78%;
+      }
+
+      #owl-clue-scroll {
+        background: linear-gradient(180deg, #fff9ea, #f2e0b4);
+        border: 3px solid var(--wood-mid);
+        box-shadow:
+          0 0 0 2px var(--brass),
+          0 8px 20px rgba(0, 0, 0, 0.45);
+        border-radius: 14px;
+        padding: 10px 14px;
+        width: 100%;
+        pointer-events: auto;
+      }
+
+      .owl-scroll-header {
+        font-family: 'Spectral', serif;
+        font-weight: 700;
+        font-size: 13px;
+        color: #7c3f12;
+        margin-bottom: 3px;
+      }
+
+      #owl-clue-text {
+        font-family: 'Spectral', serif;
+        font-style: italic;
+        font-size: 14px;
+        line-height: 1.35;
+        color: var(--wood-dark);
+      }
+
+      /* ===== RIGHT PANE: STORYBOOK CARD & FIGURATIVE DIAL ===== */
+      #right-pane {
+        position: absolute;
+        top: 66px;
+        right: 22px;
+        bottom: 18px;
+        width: min(49vw, 600px);
+        display: flex;
+        flex-direction: column;
+        pointer-events: auto;
+      }
+
+      .story-card {
+        flex: 1;
+        min-height: 0;
+        background: linear-gradient(180deg, var(--parchment), var(--parchment-deep));
+        border: 4px solid var(--wood-mid);
+        box-shadow:
+          0 0 0 3px var(--brass),
+          0 14px 34px rgba(0, 0, 0, 0.52);
+        border-radius: 20px;
+        padding: 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow-y: auto;
+      }
+
+      .card-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .category-pill {
+        background: var(--wood-mid);
+        color: var(--brass-light);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
+
+      .card-phrase {
+        font-family: 'Spectral', serif;
+        font-weight: 700;
+        font-size: clamp(20px, 2.5vw, 28px);
+        margin: 0;
+        color: var(--wood-dark);
+        line-height: 1.15;
+      }
+
+      .story-box {
+        background: rgba(255, 252, 244, 0.85);
+        border: 2px solid #d7be8a;
+        border-radius: 14px;
+        padding: 10px 14px;
+      }
+
+      .story-lead {
+        font-size: 13px;
+        color: #6b4b32;
+        margin-bottom: 4px;
+      }
+
+      .story-dialogue {
+        font-family: 'Spectral', serif;
+        font-size: clamp(15px, 1.7vw, 18px);
+        line-height: 1.38;
+        color: var(--wood-dark);
+      }
+
+      .idiom-highlight {
+        background: rgba(255, 211, 105, 0.55);
+        border-bottom: 2px solid #c67c16;
+        padding: 0 4px;
+        border-radius: 4px;
+        font-weight: 700;
+      }
+
+      /* Interactive Figurative Meaning Dial Section */
+      .dial-section {
+        display: grid;
+        grid-template-columns: 126px 1fr;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .dial-hardware {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        background: rgba(65, 36, 18, 0.1);
+        border: 2px solid #cbb07d;
+        border-radius: 16px;
+        padding: 8px;
+      }
+
+      .dial-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.7px;
+        color: #5b3a22;
+        text-transform: uppercase;
+      }
+
+      .dial-svg {
+        width: 96px;
+        height: 96px;
+        display: block;
+      }
+
+      #dial-needle-group {
+        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+
+      .dial-steppers {
+        display: flex;
+        gap: 8px;
+      }
+
+      .btn-step {
+        cursor: pointer;
+        width: 38px;
+        height: 34px;
+        border-radius: 10px;
+        border: 2px solid var(--wood-mid);
+        background: linear-gradient(180deg, var(--brass-light), var(--brass));
+        color: var(--wood-dark);
+        font-weight: 700;
+        font-size: 16px;
+      }
+
+      .btn-step:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      .choices-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .choice-btn {
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        border: 2px solid #c9ae7a;
+        background: #fffaf0;
+        color: var(--ink);
+        font-family: 'VarelaRound', sans-serif;
+        font-size: 14px;
+        line-height: 1.25;
+        transition: border-color 0.12s ease, background 0.12s ease, transform 0.08s ease;
+      }
+
+      .choice-btn:hover:not(:disabled) {
+        border-color: var(--wood-mid);
+        background: #fff3d6;
+      }
+
+      .choice-btn.selected {
+        border: 3px solid var(--teal-magic);
+        background: #e6faf7;
+        box-shadow: 0 0 0 2px rgba(43, 179, 163, 0.25);
+      }
+
+      .choice-btn.correct {
+        border: 3px solid var(--emerald);
+        background: #def7ec;
+      }
+
+      .choice-letter {
+        flex-shrink: 0;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--wood-mid);
+        color: var(--brass-light);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 13px;
+      }
+
+      .choice-btn.selected .choice-letter {
+        background: var(--teal-magic);
+        color: #ffffff;
+      }
+
+      .choice-text {
+        white-space: normal;
+        overflow-wrap: break-word;
+      }
+
+      .feedback-banner {
+        border-radius: 12px;
+        padding: 8px 12px;
+        font-size: 13.5px;
+        line-height: 1.35;
+        font-weight: 600;
+      }
+
+      .feedback-banner.success {
+        background: #dcfce7;
+        border: 2px solid #16a34a;
+        color: #14532d;
+      }
+
+      .feedback-banner.tryagain {
+        background: #fef3c7;
+        border: 2px solid #d97706;
+        color: #78350f;
+      }
+
+      .feedback-banner.neutral {
+        background: #e0f2fe;
+        border: 2px solid #0284c7;
+        color: #0c4a6e;
+      }
+
+      .action-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-top: auto;
+        padding-top: 2px;
+      }
+
+      .action-row .btn-primary {
+        flex: 1;
+      }
+
+      .btn-secondary {
+        cursor: pointer;
+        border: 2.5px solid var(--wood-mid);
+        border-radius: 14px;
+        background: linear-gradient(180deg, #fff4da, #e8cfa0);
+        color: var(--wood-dark);
+        font-family: 'VarelaRound', sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        padding: 10px 14px;
+        min-height: 46px;
+        box-shadow: 0 3px 0 var(--wood-mid);
+      }
+
+      .btn-secondary:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+
+      /* ===== STREAK TOAST ===== */
+      #streak-toast {
+        position: fixed;
+        top: 68px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 30;
+        background: linear-gradient(180deg, #ffd166, #e09f24);
+        color: #2b1605;
+        border: 3px solid var(--wood-dark);
+        border-radius: 999px;
+        padding: 8px 20px;
+        font-family: 'Spectral', serif;
+        font-weight: 700;
+        font-size: 16px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+      }
+
+      /* ===== MUSEUM GALLERY & COMPLETE MODALS ===== */
+      .modal-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(16, 9, 4, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        pointer-events: auto;
+        z-index: 25;
+      }
+
+      .museum-panel {
+        width: min(960px, 96vw);
+        max-height: 90dvh;
+        background: linear-gradient(180deg, var(--parchment), var(--parchment-deep));
+        border: 4px solid var(--wood-mid);
+        box-shadow:
+          0 0 0 3px var(--brass),
+          0 20px 52px rgba(0, 0, 0, 0.7);
+        border-radius: 22px;
+        padding: 20px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .museum-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .museum-header h2 {
+        font-family: 'Spectral', serif;
+        font-size: clamp(22px, 3vw, 30px);
+        margin: 0;
+        color: var(--wood-dark);
+      }
+
+      .golden-shelf {
+        background: rgba(65, 36, 18, 0.1);
+        border: 2px solid var(--brass);
+        border-radius: 14px;
+        padding: 10px 14px;
+      }
+
+      .shelf-title {
+        font-family: 'Spectral', serif;
+        font-weight: 700;
+        font-size: 15px;
+        color: #7c4d0f;
+        margin-bottom: 6px;
+      }
+
+      .shelf-empty {
+        font-size: 13.5px;
+        color: #5f422b;
+      }
+
+      .golden-medal-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .golden-medal-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #fff9e6;
+        border: 2px solid var(--brass);
+        border-radius: 999px;
+        padding: 4px 12px 4px 6px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .golden-medal-chip img {
+        width: 30px;
+        height: 30px;
+      }
+
+      #museum-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 12px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+
+      .museum-card {
+        display: flex;
+        gap: 12px;
+        background: #fffaf0;
+        border: 2px solid #d5ba86;
+        border-radius: 14px;
+        padding: 12px;
+        align-items: flex-start;
+      }
+
+      .museum-card.locked {
+        opacity: 0.72;
+        background: #f3e8d2;
+      }
+
+      .museum-stamp-slot {
+        flex-shrink: 0;
+        width: 56px;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .museum-stamp-slot img {
+        width: 56px;
+        height: 56px;
+        object-fit: contain;
+      }
+
+      .locked-slot {
+        border-radius: 50%;
+        border: 2px dashed #9d8054;
+        color: #9d8054;
+        font-family: 'Spectral', serif;
+        font-weight: 700;
+        font-size: 24px;
+      }
+
+      .museum-cat {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #8c5a2b;
+      }
+
+      .museum-phrase {
+        font-family: 'Spectral', serif;
+        font-weight: 700;
+        font-size: 16px;
+        color: var(--wood-dark);
+        margin: 2px 0 4px;
+      }
+
+      .museum-desc {
+        font-size: 13px;
+        line-height: 1.35;
+        color: #4a3222;
+      }
+
+      .btn-inspect-mini {
+        margin-top: 8px;
+        cursor: pointer;
+        border: 2px solid var(--wood-mid);
+        border-radius: 8px;
+        background: var(--brass-light);
+        color: var(--wood-dark);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 5px 10px;
+      }
+
+      /* ===== COMPACT / LANDSCAPE PHONE RESPONSIVE ===== */
+      @media (max-width: 920px), (max-height: 500px) {
+        #hud-bar {
+          top: 6px;
+          left: 10px;
+          right: 10px;
+          gap: 5px;
+        }
+        .hud-pill {
+          padding: 3px 9px;
+          font-size: 12px;
+        }
+        .hud-btn {
+          padding: 4px 10px;
+          font-size: 12px;
+          min-height: 34px;
+        }
+        #right-pane {
+          top: 46px;
+          right: 10px;
+          bottom: 8px;
+          width: 55vw;
+        }
+        .story-card {
+          padding: 8px 11px;
+          gap: 5px;
+        }
+        .card-phrase {
+          font-size: 17px;
+        }
+        .story-box {
+          padding: 5px 9px;
+        }
+        .story-lead {
+          font-size: 11px;
+          margin-bottom: 2px;
+        }
+        .story-dialogue {
+          font-size: 12.5px;
+          line-height: 1.28;
+        }
+        .dial-section {
+          grid-template-columns: 82px 1fr;
+          gap: 7px;
+        }
+        .dial-hardware {
+          padding: 5px;
+          gap: 3px;
+        }
+        .dial-label {
+          font-size: 9.5px;
+        }
+        .dial-svg {
+          width: 54px;
+          height: 54px;
+        }
+        .btn-step {
+          width: 30px;
+          height: 26px;
+          font-size: 13px;
+        }
+        .choices-list {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 5px;
+        }
+        .choice-btn {
+          min-height: 38px;
+          padding: 4px 7px;
+          gap: 6px;
+          font-size: 11.5px;
+          line-height: 1.18;
+        }
+        .choice-letter {
+          width: 20px;
+          height: 20px;
+          font-size: 11px;
+        }
+        .feedback-banner {
+          padding: 4px 8px;
+          font-size: 11.5px;
+        }
+        .btn-primary,
+        .btn-secondary {
+          min-height: 38px;
+          padding: 6px 12px;
+          font-size: 13.5px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game-container"></div>
+
+    <div id="ui-layer">
+      <!-- TITLE OVERLAY -->
+      <div id="title-overlay">
+        <div class="title-card">
+          <div class="title-emblem">
+            <img src="assets/sprites/stamp_badge.png" alt="Collector Stamp">
+            <img src="assets/sprites/owl_guide.png" alt="Professor Hoot">
+            <img src="assets/sprites/golden_stamp.png" alt="Golden Streak Medal">
+          </div>
+          <h1>Idiom Mirror Lab</h1>
+          <p class="title-subtitle">
+            Tune the magic two-way mirror from silly literal cartoons to true real-life meanings,
+            collect folklore stamps, and fill your Virtual Museum!
+          </p>
+          <button id="btn-start" class="btn-primary" disabled>Warming Mirror…</button>
+        </div>
+      </div>
+
+      <!-- TOP HUD -->
+      <div id="hud-bar" class="hidden">
+        <div class="hud-group">
+          <div class="hud-pill"><strong id="hud-progress">Idiom 1 / 10</strong></div>
+          <div class="hud-pill" id="hud-streak-pips"></div>
+          <div class="hud-pill">Stamps: <strong id="hud-stamps">0/10</strong></div>
+          <div class="hud-pill">★ Golden: <strong id="hud-golden">0</strong></div>
+        </div>
+        <div class="hud-group">
+          <button id="btn-museum" class="hud-btn">🏛 Museum Gallery</button>
+          <button id="btn-mute" class="hud-btn">🔊 Sound</button>
+        </div>
+      </div>
+
+      <!-- STREAK BONUS TOAST -->
+      <div id="streak-toast" class="hidden"></div>
+
+      <!-- SPLIT-SCREEN STAGE -->
+      <div id="split-stage" class="hidden">
+        <!-- Left Mirror Overlay (tracks Phaser mirrorRect) -->
+        <div id="mirror-overlay">
+          <div class="mirror-top-row">
+            <div id="mirror-mode-badge" class="mirror-badge">LITERAL CARTOON</div>
+            <button id="btn-replay-morph" class="btn-replay-mini hidden">✨ Replay Morph</button>
+          </div>
+          <div class="mirror-bottom-stack">
+            <div id="mirror-caption" class="mirror-caption"></div>
+            <div id="owl-clue-scroll" class="hidden">
+              <div class="owl-scroll-header">🦉 Professor Hoot’s Rhyming Clue</div>
+              <div id="owl-clue-text"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Pane: Mini-Story Scenario Card & Figurative Meaning Dial -->
+        <div id="right-pane">
+          <div class="story-card">
+            <div class="card-header-row">
+              <span id="card-category" class="category-pill">IDIOM</span>
+              <h2 id="card-phrase" class="card-phrase">“Spill the beans”</h2>
+            </div>
+
+            <div class="story-box">
+              <div id="card-lead" class="story-lead"></div>
+              <div id="card-dialogue" class="story-dialogue"></div>
+            </div>
+
+            <div class="dial-section">
+              <div class="dial-hardware">
+                <div class="dial-label">Meaning Dial</div>
+                <svg class="dial-svg" viewBox="0 0 120 120" aria-hidden="true">
+                  <defs>
+                    <radialGradient id="brassGrad" cx="40%" cy="35%" r="65%">
+                      <stop offset="0%" stop-color="#fff0bc" />
+                      <stop offset="65%" stop-color="#d89e38" />
+                      <stop offset="100%" stop-color="#875813" />
+                    </radialGradient>
+                  </defs>
+                  <!-- Outer brass bezel -->
+                  <circle cx="60" cy="60" r="54" fill="url(#brassGrad)" stroke="#3e210e" stroke-width="4" />
+                  <circle cx="60" cy="60" r="44" fill="#2c180d" stroke="#f6d584" stroke-width="2" />
+                  <!-- 4 Notch markers A B C D -->
+                  <text x="26" y="42" fill="#f6d584" font-size="11" font-weight="bold">A</text>
+                  <text x="45" y="28" fill="#f6d584" font-size="11" font-weight="bold">B</text>
+                  <text x="68" y="28" fill="#f6d584" font-size="11" font-weight="bold">C</text>
+                  <text x="86" y="42" fill="#f6d584" font-size="11" font-weight="bold">D</text>
+                  <!-- Rotating needle -->
+                  <g id="dial-needle-group" transform="rotate(-60 60 60)">
+                    <polygon points="60,22 65,62 55,62" fill="#6ce5d8" stroke="#ffffff" stroke-width="1.2" />
+                    <circle cx="60" cy="60" r="10" fill="url(#brassGrad)" stroke="#2c180d" stroke-width="2" />
+                  </g>
+                </svg>
+                <div class="dial-steppers">
+                  <button id="btn-dial-prev" class="btn-step" title="Turn dial left">◀</button>
+                  <button id="btn-dial-next" class="btn-step" title="Turn dial right">▶</button>
+                </div>
+              </div>
+
+              <div class="choices-list">
+                <button id="dial-choice-0" class="choice-btn">
+                  <span class="choice-letter">A</span><span class="choice-text"></span>
+                </button>
+                <button id="dial-choice-1" class="choice-btn">
+                  <span class="choice-letter">B</span><span class="choice-text"></span>
+                </button>
+                <button id="dial-choice-2" class="choice-btn">
+                  <span class="choice-letter">C</span><span class="choice-text"></span>
+                </button>
+                <button id="dial-choice-3" class="choice-btn">
+                  <span class="choice-letter">D</span><span class="choice-text"></span>
+                </button>
+              </div>
+            </div>
+
+            <div id="feedback-banner" class="feedback-banner hidden"></div>
+
+            <div class="action-row">
+              <button id="btn-hint" class="btn-secondary">🦉 Owl Clue</button>
+              <button id="btn-calibrate" class="btn-primary">Calibrate Mirror!</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIRTUAL MUSEUM GALLERY MODAL -->
+      <div id="museum-modal" class="modal-backdrop hidden">
+        <div class="museum-panel">
+          <div class="museum-header">
+            <h2>🏛 Virtual Folklore Stamp Museum</h2>
+            <button id="btn-museum-close" class="btn-secondary">Back to Lab</button>
+          </div>
+          <div id="museum-golden-shelf" class="golden-shelf"></div>
+          <div id="museum-grid"></div>
+        </div>
+      </div>
+
+      <!-- LAB COMPLETE CELEBRATION MODAL -->
+      <div id="complete-modal" class="modal-backdrop hidden">
+        <div class="title-card">
+          <div class="title-emblem">
+            <img src="assets/sprites/golden_stamp.png" alt="Master Translator Medal">
+            <img src="assets/sprites/owl_guide.png" alt="Professor Hoot">
+          </div>
+          <h1>Master Folklore Translator!</h1>
+          <p id="complete-summary" class="title-subtitle"></p>
+          <div class="action-row" style="justify-content: center">
+            <button id="btn-complete-museum" class="btn-secondary">🏛 View Museum</button>
+            <button id="btn-complete-replay" class="btn-primary">Play Again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="dist/bundle.js"></script>
+  </body>
+</html>

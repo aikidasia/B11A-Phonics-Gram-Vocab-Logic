@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Storybook Theme Compass</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --ink: #271a11;
+      --ink-soft: #4e3927;
+      --parchment: #f6ecd7;
+      --parchment-deep: #ead9b8;
+      --brass: #d9a74a;
+      --brass-bright: #ffe08a;
+      --brass-dark: #6f4c19;
+      --velvet-dark: rgba(24, 14, 8, 0.88);
+      --topic: #f2c16b;
+      --summary: #7ed4cc;
+      --theme: #ffe082;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1c1009;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    /* Full-viewport diegetic UI layer */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      gap: 10px;
+    }
+
+    /* Top Curator HUD Bar */
+    #hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 54px;
+      flex-shrink: 0;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.28s ease;
+    }
+    #hud-bar.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .brass-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(44, 27, 15, 0.92), rgba(24, 14, 8, 0.94));
+      border: 1.5px solid rgba(217, 167, 74, 0.72);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 224, 138, 0.25);
+      color: #f6e7c8;
+      font-size: 15px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .brass-pill strong {
+      color: var(--brass-bright);
+      font-weight: 700;
+    }
+
+    /* Curator's Study Shelf (6 Trinket Slots) */
+    #trinket-shelf {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(46, 28, 15, 0.92), rgba(26, 15, 8, 0.95));
+      border: 1.5px solid rgba(217, 167, 74, 0.7);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 224, 138, 0.22);
+      pointer-events: auto;
+    }
+
+    .shelf-label {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #d8bc88;
+      margin-right: 4px;
+      font-weight: 700;
+    }
+
+    .trinket-slot {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 50% 42%, rgba(62, 40, 22, 0.9), rgba(20, 12, 6, 0.95));
+      border: 1px solid rgba(217, 167, 74, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .trinket-slot img {
+      width: 32px;
+      height: 32px;
+      object-fit: contain;
+      filter: brightness(0.18) sepia(0.8) opacity(0.5);
+      transition: filter 0.35s ease, transform 0.35s ease;
+    }
+
+    .trinket-slot.earned {
+      border-color: var(--brass-bright);
+      background: radial-gradient(circle at 50% 42%, rgba(128, 88, 28, 0.55), rgba(32, 19, 9, 0.92));
+      box-shadow: 0 0 12px rgba(255, 214, 96, 0.35);
+    }
+
+    .trinket-slot.earned img {
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+    }
+
+    .trinket-slot.just-earned {
+      animation: trinketPop 0.75s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    @keyframes trinketPop {
+      0% { transform: scale(0.6); box-shadow: 0 0 0 rgba(255, 224, 130, 0); }
+      55% { transform: scale(1.24); box-shadow: 0 0 24px rgba(255, 224, 130, 0.9); }
+      100% { transform: scale(1); box-shadow: 0 0 12px rgba(255, 214, 96, 0.35); }
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(58, 36, 18, 0.94), rgba(30, 18, 9, 0.96));
+      border: 1.5px solid rgba(217, 167, 74, 0.75);
+      color: var(--brass-bright);
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .icon-btn:hover {
+      border-color: #fff0b8;
+      background: linear-gradient(180deg, rgba(78, 49, 24, 0.96), rgba(40, 24, 12, 0.96));
+    }
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Main Play Workspace */
+    #workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(320px, 44%) 1fr;
+      gap: 16px;
+      align-items: stretch;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    #workspace.visible {
+      opacity: 1;
+    }
+
+    /* Left Column: Storybook Fable + Candidate Statement Tray */
+    #left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      pointer-events: auto;
+      padding: 4px 2px;
+    }
+
+    .storybook-card {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255, 250, 236, 0.85), transparent 55%),
+        linear-gradient(165deg, #fbf3e1 0%, #f1e2c2 100%);
+      border: 2px solid #9b7338;
+      border-radius: 14px;
+      box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.45),
+        inset 0 0 0 3px rgba(255, 248, 230, 0.65),
+        inset 0 0 0 4px rgba(139, 98, 42, 0.35);
+      padding: 14px 18px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .fable-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #82551f;
+      margin-bottom: 2px;
+    }
+
+    .fable-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.18;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(130, 85, 31, 0.28);
+      padding-bottom: 6px;
+    }
+
+    .fable-body {
+      font-size: 15.5px;
+      line-height: 1.48;
+      color: #2c1e14;
+    }
+
+    /* Statement Cards Tray */
+    .tray-panel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(24, 14, 8, 0.72);
+      border: 1.5px solid rgba(217, 167, 74, 0.55);
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+      overflow-y: auto;
+    }
+
+    .tray-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .tray-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+    }
+
+    .tray-instruction {
+      font-size: 13px;
+      color: #e6d5b4;
+    }
+
+    #cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .statement-card {
+      position: relative;
+      background: linear-gradient(180deg, #fcf6e8 0%, #efe0be 100%);
+      border: 1.5px solid #a67c3c;
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: grab;
+      touch-action: none;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+      transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+    }
+
+    .statement-card:hover {
+      transform: translateY(-2px);
+      border-color: #d9a74a;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4), 0 0 0 2px rgba(255, 224, 138, 0.35);
+    }
+
+    .statement-card.selected {
+      border-color: #ffdd78;
+      background: linear-gradient(180deg, #fffaf0 0%, #f7e6bf 100%);
+      box-shadow: 0 0 0 3px rgba(255, 221, 120, 0.75), 0 6px 16px rgba(0, 0, 0, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .statement-card.dragging-source {
+      opacity: 0.32;
+      transform: scale(0.98);
+    }
+
+    .statement-card.wobble {
+      animation: cardWobble 0.42s ease;
+      border-color: #d95d46;
+      box-shadow: 0 0 0 3px rgba(217, 93, 70, 0.45);
+    }
+
+    @keyframes cardWobble {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px) rotate(-1.2deg); }
+      45% { transform: translateX(7px) rotate(1.2deg); }
+      70% { transform: translateX(-5px) rotate(-0.6deg); }
+    }
+
+    .card-grip {
+      width: 16px;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(2, 4px);
+      gap: 3px;
+      opacity: 0.55;
+    }
+    .card-grip span {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #7c5625;
+    }
+
+    .card-text {
+      font-size: 14.5px;
+      line-height: 1.32;
+      color: var(--ink);
+      font-weight: 400;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    /* Sorted summary chips inside tray */
+    #sorted-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .sorted-item {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255, 245, 224, 0.12);
+      border: 1px solid rgba(217, 167, 74, 0.32);
+      color: #f3e4c6;
+      font-size: 13px;
+      line-height: 1.28;
+    }
+
+    .ring-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .ring-tag.topic { background: #754a18; color: #ffe09e; border: 1px solid #f2c16b; }
+    .ring-tag.summary { background: #195156; color: #bdf6ef; border: 1px solid #7ed4cc; }
+    .ring-tag.theme { background: #855a0e; color: #fff0b3; border: 1px solid #ffe082; }
+
+    /* Right Column: Interactive Compass Zone + Hint Ribbon */
+    #right-column {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      position: relative;
+      pointer-events: none;
+    }
+
+    #compass-zone {
+      flex: 1;
+      min-height: 220px;
+      position: relative;
+      pointer-events: auto;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* Bottom Feedback / Hint / Quick-Ring Ribbon */
+    #feedback-area {
+      flex-shrink: 0;
+      min-height: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      padding-bottom: 2px;
+      pointer-events: auto;
+    }
+
+    #hint-ribbon {
+      max-width: 560px;
+      width: 100%;
+      padding: 9px 16px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(42, 24, 13, 0.94), rgba(24, 14, 7, 0.96));
+      border: 1.5px solid rgba(217, 167, 74, 0.72);
+      color: #f8ebd0;
+      font-size: 14px;
+      line-height: 1.35;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.22s ease, transform 0.22s ease, border-color 0.22s ease;
+    }
+    #hint-ribbon.hint-error {
+      border-color: #e67e63;
+      background: linear-gradient(180deg, rgba(64, 24, 18, 0.95), rgba(36, 13, 10, 0.96));
+    }
+    #hint-ribbon.hint-success {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, rgba(64, 44, 14, 0.95), rgba(34, 22, 7, 0.96));
+    }
+
+    /* Floating Drag Ghost */
+    #drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 60;
+      pointer-events: none;
+      max-width: 340px;
+      background: linear-gradient(180deg, #fffaf0 0%, #f3e2bc 100%);
+      border: 2px solid #ffdd78;
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--ink);
+      font-size: 14.5px;
+      line-height: 1.3;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 218, 112, 0.5);
+      transform: translate(-50%, -50%) rotate(-1.5deg) scale(1.03);
+      display: none;
+    }
+
+    /* Fable Complete Card (over right compass column) */
+    #fable-complete-card {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(390px, 92%);
+      background: linear-gradient(165deg, #fbf3e1 0%, #ecd9b2 100%);
+      border: 2.5px solid #c99235;
+      border-radius: 18px;
+      padding: 18px 20px;
+      text-align: center;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.65), 0 0 36px rgba(255, 216, 102, 0.38);
+      pointer-events: auto;
+      display: none;
+      z-index: 25;
+      animation: popIn 0.32s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+    #fable-complete-card.open {
+      display: block;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translate(-50%, -44%) scale(0.9); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    .reward-trinket-wrap {
+      width: 96px;
+      height: 96px;
+      margin: 6px auto 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 224, 128, 0.55) 0%, rgba(140, 92, 24, 0.16) 65%, transparent 72%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .reward-trinket-wrap img {
+      width: 82px;
+      height: 82px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 10px rgba(34, 18, 6, 0.45));
+    }
+
+    .complete-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #8c5a14;
+    }
+    .complete-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 2px 0 4px;
+    }
+    .complete-sub {
+      font-size: 14.5px;
+      color: var(--ink-soft);
+      margin-bottom: 14px;
+    }
+
+    /* Full-Screen Diegetic Overlays (Title & Grand Completion) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 65% 50%, rgba(28, 16, 8, 0.36), rgba(14, 8, 4, 0.78));
+      pointer-events: auto;
+      transition: opacity 0.3s ease;
+    }
+    .overlay-backdrop.hidden {
+      display: none;
+    }
+
+    .parchment-modal {
+      width: min(560px, 94vw);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(255, 252, 242, 0.9), transparent 55%),
+        linear-gradient(168deg, #fbf3e2 0%, #ecdbb7 100%);
+      border: 2.5px solid #b88430;
+      border-radius: 20px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow:
+        0 20px 56px rgba(0, 0, 0, 0.68),
+        inset 0 0 0 4px rgba(255, 249, 234, 0.7),
+        inset 0 0 0 5px rgba(138, 96, 36, 0.35);
+    }
+
+    .modal-kicker {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #8b5b1a;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: clamp(28px, 4.2vw, 42px);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .modal-desc {
+      font-size: 16px;
+      line-height: 1.48;
+      color: var(--ink-soft);
+      margin-bottom: 18px;
+    }
+
+    .ring-legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .legend-box {
+      background: rgba(54, 34, 16, 0.08);
+      border: 1px solid rgba(140, 96, 38, 0.32);
+      border-radius: 12px;
+      padding: 10px 11px;
+    }
+    .legend-box strong {
+      display: block;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #6b4312;
+      margin-bottom: 3px;
+    }
+    .legend-box span {
+      display: block;
+      font-size: 13px;
+      line-height: 1.3;
+      color: var(--ink-soft);
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .brass-btn {
+      min-height: 48px;
+      padding: 11px 26px;
+      border-radius: 12px;
+      border: 2px solid #ffe28c;
+      background: linear-gradient(180deg, #b87e24 0%, #7c4f12 100%);
+      color: #fff9e6;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 240, 184, 0.55);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .brass-btn:hover {
+      filter: brightness(1.09);
+      transform: translateY(-1px);
+    }
+    .brass-btn:active {
+      transform: scale(0.97);
+    }
+
+    .brass-btn.secondary {
+      background: linear-gradient(180deg, #52361c 0%, #332010 100%);
+      border-color: rgba(217, 167, 74, 0.78);
+      color: #f4e2bd;
+      font-size: 16px;
+    }
+
+    /* Grand Completion Trinket Showcase */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+    .showcase-item {
+      background: rgba(46, 28, 12, 0.09);
+      border: 1.5px solid rgba(168, 120, 46, 0.45);
+      border-radius: 12px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .showcase-item img {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+    }
+    .showcase-item span {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .stats-strip {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 18px;
+      font-size: 15px;
+      color: var(--ink-soft);
+    }
+    .stats-strip strong {
+      color: #7c4f12;
+      font-size: 17px;
+    }
+
+    /* Narrow Editor Pane (~820px) */
+    @media (max-width: 920px) {
+      #workspace {
+        grid-template-columns: minmax(290px, 46%) 1fr;
+        gap: 10px;
+      }
+      .shelf-label {
+        display: none;
+      }
+      .trinket-slot {
+        width: 34px;
+        height: 34px;
+      }
+      .trinket-slot img {
+        width: 26px;
+        height: 26px;
+      }
+      .fable-title {
+        font-size: 19px;
+      }
+      .fable-body {
+        font-size: 14px;
+      }
+      .card-text {
+        font-size: 14px;
+      }
+    }
+
+    /* Mobile Landscape (e.g. 844x390) */
+    @media (max-height: 460px) {
+      #ui-root {
+        padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(54px, env(safe-area-inset-left));
+        gap: 6px;
+      }
+      #hud-bar {
+        min-height: 44px;
+        gap: 6px;
+      }
+      .brass-pill {
+        padding: 4px 10px;
+        font-size: 13px;
+      }
+      #trinket-shelf {
+        padding: 3px 8px;
+        gap: 4px;
+      }
+      .trinket-slot {
+        width: 30px;
+        height: 30px;
+      }
+      .trinket-slot img {
+        width: 24px;
+        height: 24px;
+      }
+      .icon-btn {
+        min-width: 44px;
+        height: 40px;
+        font-size: 13px;
+        padding: 0 8px;
+      }
+      #workspace {
+        grid-template-columns: minmax(310px, 50%) 1fr;
+        gap: 10px;
+      }
+      #left-column {
+        gap: 6px;
+        padding: 0;
+      }
+      .storybook-card {
+        padding: 7px 11px;
+        max-height: 138px;
+        overflow-y: auto;
+      }
+      .fable-kicker {
+        font-size: 10px;
+      }
+      .fable-title {
+        font-size: 15px;
+        margin-bottom: 3px;
+        padding-bottom: 2px;
+      }
+      .fable-body {
+        font-size: 12.5px;
+        line-height: 1.3;
+      }
+      .tray-panel {
+        padding: 6px 8px;
+      }
+      .tray-header {
+        margin-bottom: 5px;
+      }
+      .tray-title, .tray-instruction {
+        font-size: 12px;
+      }
+      #cards-list {
+        gap: 5px;
+      }
+      .statement-card {
+        padding: 6px 10px;
+        min-height: 40px;
+      }
+      .card-text {
+        font-size: 13.5px;
+        line-height: 1.24;
+      }
+      #feedback-area {
+        min-height: 38px;
+      }
+      #hint-ribbon {
+        padding: 5px 10px;
+        font-size: 12.5px;
+      }
+      .parchment-modal {
+        padding: 14px 18px;
+      }
+      .modal-title {
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+      .modal-desc {
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+      .ring-legend {
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .legend-box {
+        padding: 6px 8px;
+      }
+      .legend-box span {
+        font-size: 12px;
+      }
+      .brass-btn {
+        min-height: 44px;
+        padding: 8px 20px;
+        font-size: 16px;
+      }
+      #fable-complete-card {
+        padding: 12px 14px;
+      }
+      .reward-trinket-wrap {
+        width: 64px;
+        height: 64px;
+        margin: 2px auto 6px;
+      }
+      .reward-trinket-wrap img {
+        width: 56px;
+        height: 56px;
+      }
+      .complete-title {
+        font-size: 18px;
+      }
+      .complete-sub {
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas" aria-label="Storybook Theme Compass"></canvas>
+
+  <div id="ui-root">
+    <!-- Top HUD Bar -->
+    <header id="hud-bar">
+      <div class="hud-left">
+        <div class="brass-pill">Fable <strong id="hud-fable-num">1 / 6</strong></div>
+        <div class="brass-pill">Score <strong id="hud-score">0</strong></div>
+      </div>
+
+      <div id="trinket-shelf" aria-label="Curator Study Shelf">
+        <span class="shelf-label">Study Shelf</span>
+        <!-- Populated dynamically with the 6 brass trinkets -->
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound">Sound On</button>
+        <button id="btn-help" class="icon-btn" type="button" aria-label="Ring Guide">Guide</button>
+      </div>
+    </header>
+
+    <!-- Main Gameplay Workspace -->
+    <main id="workspace">
+      <section id="left-column">
+        <article class="storybook-card" aria-live="polite">
+          <div class="fable-kicker" id="fable-kicker">Fable I</div>
+          <h2 class="fable-title" id="fable-title">The Borrowed Lantern</h2>
+          <p class="fable-body" id="fable-body"></p>
+        </article>
+
+        <div class="tray-panel">
+          <div class="tray-header">
+            <span class="tray-title">Statement Cards</span>
+            <span class="tray-instruction" id="tray-instruction">Drag or tap a card, then pick a ring</span>
+          </div>
+          <div id="cards-list"></div>
+          <div id="sorted-list"></div>
+        </div>
+      </section>
+
+      <section id="right-column">
+        <div id="compass-zone" aria-label="Concentric Brass Compass: Topic, Summary, and Theme rings"></div>
+
+        <div id="fable-complete-card" role="dialog" aria-live="polite">
+          <div class="complete-kicker">Compass Calibrated!</div>
+          <div class="reward-trinket-wrap">
+            <img id="reward-img" src="assets/sprites/trinket_lantern.png" alt="Earned brass trinket">
+          </div>
+          <h3 class="complete-title" id="reward-name">Storyteller's Lantern</h3>
+          <p class="complete-sub" id="reward-sub">Added to your Curator's Study Shelf</p>
+          <button id="btn-next-fable" class="brass-btn" type="button">Next Fable →</button>
+        </div>
+
+        <div id="feedback-area">
+          <div id="hint-ribbon">Sort each card into <strong>Topic</strong>, <strong>Summary</strong>, or <strong>Theme</strong>.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Drag Ghost -->
+  <div id="drag-ghost"></div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="parchment-modal">
+      <div class="modal-kicker">Curator's Study Edition</div>
+      <h1 class="modal-title">Storybook Theme Compass</h1>
+      <p class="modal-desc">
+        Read each micro-fable and calibrate the brass compass by sorting statements into their true rings. Earn all six rare brass trinkets for your study shelf.
+      </p>
+      <div class="ring-legend">
+        <div class="legend-box">
+          <strong>Topic (Inner)</strong>
+          <span>A 1–2 word big idea, like <em>"Generosity"</em>.</span>
+        </div>
+        <div class="legend-box">
+          <strong>Summary (Middle)</strong>
+          <span>Specific plot events naming characters from the story.</span>
+        </div>
+        <div class="legend-box">
+          <strong>Theme (Outer)</strong>
+          <span>A universal life lesson that applies beyond the story.</span>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-start" class="brass-btn" type="button">Begin Calibration</button>
+        <button id="btn-continue" class="brass-btn secondary" type="button" style="display:none;">Continue Study</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Guide Modal -->
+  <div id="guide-overlay" class="overlay-backdrop hidden">
+    <div class="parchment-modal">
+      <div class="modal-kicker">Curator's Field Guide</div>
+      <h2 class="modal-title" style="font-size:28px;">How to Calibrate the Compass</h2>
+      <p class="modal-desc">
+        Drag any parchment card onto a ring — or tap a card to select it, then tap the matching ring on the brass compass.
+      </p>
+      <div class="ring-legend">
+        <div class="legend-box">
+          <strong>Topic</strong>
+          <span>Short 1–2 word subject. Never a full sentence.</span>
+        </div>
+        <div class="legend-box">
+          <strong>Summary</strong>
+          <span>Mentions specific characters, places, or events in the fable.</span>
+        </div>
+        <div class="legend-box">
+          <strong>Theme</strong>
+          <span>A timeless message anyone can apply to real life — no character names!</span>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button id="btn-close-guide" class="brass-btn" type="button">Return to Study</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grand Completion Overlay -->
+  <div id="complete-overlay" class="overlay-backdrop hidden">
+    <div class="parchment-modal">
+      <div class="modal-kicker">All Six Fables Calibrated</div>
+      <h2 class="modal-title">Master Fable Curator</h2>
+      <p class="modal-desc">
+        Your brass theme compass shines in perfect harmony, and every rare trinket now graces your study shelf.
+      </p>
+      <div class="stats-strip">
+        <div>Final Score: <strong id="final-score">0</strong></div>
+        <div>Accuracy: <strong id="final-accuracy">100%</strong></div>
+      </div>
+      <div id="showcase-grid" class="showcase-grid"></div>
+      <div class="cta-row">
+        <button id="btn-play-again" class="brass-btn" type="button">Calibrate Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

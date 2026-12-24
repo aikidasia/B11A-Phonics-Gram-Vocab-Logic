@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Field Log Lexicon</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --ink: #2f2014;
+      --ink-muted: #69523b;
+      --parchment: #f8efd9;
+      --parchment-deep: #ebd9b4;
+      --card-bg: #fffdf7;
+      --brass: #c9973e;
+      --brass-dark: #8c6220;
+      --emerald: #1f7a44;
+      --emerald-bright: #2ea65d;
+      --crimson: #b53428;
+      --leather: #4a2c1b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2b1a10;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #desk-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      z-index: 0;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      pointer-events: none;
+    }
+
+    /* Top HUD Bar */
+    #hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      padding-left: 44px; /* Keep clear of host top-left button on mobile */
+      margin-bottom: 10px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    #hud-bar.visible {
+      opacity: 1;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .hud-plate {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: rgba(38, 22, 12, 0.84);
+      border: 1.5px solid rgba(209, 166, 84, 0.55);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      color: #f9eed4;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+    }
+
+    .hud-plate strong {
+      color: #ffd77a;
+      font-weight: 700;
+    }
+
+    .page-turns-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .page-pip {
+      width: 15px;
+      height: 19px;
+      border-radius: 2px 4px 2px 2px;
+      background: linear-gradient(135deg, #fff8e3 0%, #e5cfa0 100%);
+      border: 1px solid #8c6220;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: transform 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+    }
+
+    .page-pip.spent {
+      opacity: 0.22;
+      filter: grayscale(1);
+      transform: scale(0.84) rotate(-8deg);
+    }
+
+    #btn-mute {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: rgba(38, 22, 12, 0.86);
+      border: 1.5px solid rgba(209, 166, 84, 0.6);
+      color: #f9eed4;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    #btn-mute:hover, #btn-mute:focus-visible {
+      background: rgba(66, 39, 21, 0.95);
+      outline: none;
+    }
+
+    #btn-mute:active {
+      transform: scale(0.95);
+    }
+
+    /* Main Desk Spread */
+    #desk-stage {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.96fr);
+      gap: 20px;
+      align-items: center;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    #desk-stage.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Left: Open Field-Log Notebook */
+    .notebook-shell {
+      position: relative;
+      background: linear-gradient(145deg, #5c3621 0%, #3d2213 100%);
+      padding: 10px 10px 12px 14px;
+      border-radius: 8px 14px 14px 8px;
+      box-shadow:
+        0 18px 36px rgba(0, 0, 0, 0.55),
+        inset 3px 0 0 rgba(255, 218, 152, 0.15);
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Notebook leather spine stitching */
+    .notebook-shell::before {
+      content: '';
+      position: absolute;
+      left: 6px;
+      top: 12px;
+      bottom: 12px;
+      width: 4px;
+      border-left: 2px dashed rgba(214, 172, 102, 0.45);
+    }
+
+    .notebook-page {
+      position: relative;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 29px,
+          rgba(148, 120, 82, 0.16) 29px,
+          rgba(148, 120, 82, 0.16) 30px
+        ),
+        linear-gradient(180deg, #faf1dc 0%, #f3e4c3 100%);
+      border-radius: 3px 10px 10px 3px;
+      padding: 18px 22px 16px 24px;
+      box-shadow:
+        inset 10px 0 18px rgba(84, 53, 24, 0.15),
+        0 2px 4px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      max-height: 100%;
+    }
+
+    .notebook-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid rgba(118, 86, 48, 0.35);
+      padding-bottom: 6px;
+    }
+
+    .log-code {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #824d23;
+      background: rgba(201, 151, 62, 0.18);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(140, 98, 32, 0.3);
+    }
+
+    .log-location {
+      font-size: 15px;
+      font-weight: 700;
+      color: #5c3c20;
+    }
+
+    .log-body-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 216px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .log-sentence-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .log-prompt-label {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .log-sentence {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.52;
+      color: #2c1d11;
+    }
+
+    .target-word {
+      display: inline-block;
+      padding: 0 7px 1px;
+      margin: 0 1px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, rgba(255, 224, 122, 0.78) 0%, rgba(242, 193, 78, 0.85) 100%);
+      border-bottom: 2.5px solid #a86416;
+      font-weight: 700;
+      color: #2b1605;
+      box-shadow: 0 1px 3px rgba(130, 74, 12, 0.2);
+    }
+
+    /* Watercolor Margin Sketch Panel */
+    .sketch-panel {
+      background: #f5ead0;
+      border: 1.5px solid rgba(122, 92, 58, 0.45);
+      border-radius: 8px;
+      padding: 7px;
+      box-shadow: inset 0 1px 4px rgba(72, 48, 22, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      position: relative;
+    }
+
+    #sketch-canvas {
+      width: 200px;
+      height: 142px;
+      border-radius: 4px;
+      display: block;
+    }
+
+    .sketch-caption {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 12px;
+      color: #5c4329;
+      text-align: center;
+      min-height: 16px;
+      line-height: 1.2;
+    }
+
+    /* Archivist Note / Feedback Banner inside notebook */
+    .feedback-strip {
+      min-height: 48px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: rgba(138, 102, 58, 0.1);
+      border: 1.5px solid rgba(138, 102, 58, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14.5px;
+      line-height: 1.35;
+      color: #4f3720;
+    }
+
+    .feedback-strip.success {
+      background: rgba(34, 134, 72, 0.14);
+      border-color: rgba(34, 134, 72, 0.5);
+      color: #164e2b;
+    }
+
+    .feedback-strip.error {
+      background: rgba(181, 52, 40, 0.13);
+      border-color: rgba(181, 52, 40, 0.48);
+      color: #7d1d14;
+    }
+
+    #btn-next-entry {
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1.5px solid #14572f;
+      background: linear-gradient(180deg, #2fa35c 0%, #1f7a44 100%);
+      color: #fffdf5;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(20, 87, 47, 0.35);
+      display: none;
+    }
+
+    #btn-next-entry.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #btn-next-entry:hover {
+      filter: brightness(1.07);
+    }
+
+    /* Verified Ink Stamp Overlay */
+    #verified-stamp {
+      position: absolute;
+      right: 18px;
+      top: 52px;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(2.2) rotate(-14deg);
+      z-index: 5;
+      border: 4px double #1b8a48;
+      border-radius: 10px;
+      padding: 5px 12px;
+      background: rgba(247, 255, 249, 0.92);
+      color: #157a3e;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      box-shadow: 0 2px 10px rgba(21, 122, 62, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Right: Dictionary Index Card */
+    .index-card-wrap {
+      display: flex;
+      flex-direction: column;
+      max-height: 100%;
+      position: relative;
+    }
+
+    /* Physical File Folder POS Tabs along top of card */
+    .pos-tabs {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      padding-left: 14px;
+      z-index: 2;
+    }
+
+    .pos-tab {
+      min-height: 44px;
+      min-width: 96px;
+      padding: 8px 16px 7px;
+      border-radius: 10px 10px 0 0;
+      border: 1.5px solid #bfa67e;
+      border-bottom: none;
+      background: linear-gradient(180deg, #e7d8ba 0%, #d8c49e 100%);
+      color: #573d24;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .pos-tab .pos-abbr {
+      font-family: 'Spectral', serif;
+      font-style: italic;
+      opacity: 0.8;
+    }
+
+    .pos-tab.active {
+      background: linear-gradient(180deg, #fffdf7 0%, #fcf8ec 100%);
+      color: #241509;
+      border-color: #b89863;
+      transform: translateY(2px);
+      padding-bottom: 9px;
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.16);
+      font-weight: 700;
+    }
+
+    .index-card {
+      background:
+        linear-gradient(to bottom, transparent 78px, rgba(196, 78, 70, 0.35) 78px, rgba(196, 78, 70, 0.35) 80px, transparent 80px),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 27px,
+          rgba(116, 158, 198, 0.14) 27px,
+          rgba(116, 158, 198, 0.14) 28px
+        ),
+        #fffdf7;
+      border: 1.5px solid #b89863;
+      border-radius: 10px;
+      padding: 12px 18px 16px;
+      box-shadow:
+        0 16px 32px rgba(0, 0, 0, 0.48),
+        0 2px 0 rgba(255, 255, 255, 0.8) inset;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      max-height: 100%;
+    }
+
+    .guide-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7c6143;
+      padding-bottom: 2px;
+    }
+
+    .headword-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+
+    .headword {
+      font-size: 28px;
+      font-weight: 700;
+      color: #241509;
+      line-height: 1.1;
+    }
+
+    .pronunciation {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 15px;
+      color: #6f5236;
+      background: rgba(201, 151, 62, 0.14);
+      padding: 2px 9px;
+      border-radius: 6px;
+    }
+
+    .active-pos-badge {
+      margin-left: auto;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      color: #7a4b1e;
+      font-style: italic;
+    }
+
+    .senses-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 2px;
+    }
+
+    .sense-btn {
+      width: 100%;
+      min-height: 54px;
+      text-align: left;
+      padding: 10px 13px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(164, 134, 92, 0.48);
+      background: rgba(255, 252, 242, 0.94);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      font-family: 'Spectral', Georgia, serif;
+    }
+
+    .sense-btn:hover:not(:disabled), .sense-btn:focus-visible:not(:disabled) {
+      border-color: #b57b24;
+      background: #fff9e6;
+      box-shadow: 0 3px 10px rgba(138, 92, 24, 0.16);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .sense-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .sense-btn:disabled {
+      cursor: default;
+    }
+
+    .sense-btn.correct {
+      border-color: #1f8a4c;
+      background: rgba(46, 166, 93, 0.16);
+      box-shadow: 0 0 0 2px rgba(46, 166, 93, 0.25);
+    }
+
+    .sense-btn.wrong {
+      border-color: #b53428;
+      background: rgba(181, 52, 40, 0.1);
+      opacity: 0.65;
+    }
+
+    .sense-num {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #4e311a;
+      color: #fff6df;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .sense-btn.correct .sense-num {
+      background: #1f8a4c;
+    }
+
+    .sense-btn.wrong .sense-num {
+      background: #b53428;
+    }
+
+    .sense-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .sense-def {
+      font-size: 16px;
+      line-height: 1.32;
+      color: #25170c;
+    }
+
+    .sense-ex {
+      font-size: 13.5px;
+      font-style: italic;
+      color: #6b5239;
+      line-height: 1.25;
+    }
+
+    .card-hint {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 12px;
+      color: #7c6244;
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    /* Fullscreen Modal Overlays (Title, Victory, Game Over) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(20, 11, 5, 0.45);
+      backdrop-filter: blur(2px);
+      pointer-events: auto;
+    }
+
+    .modal-overlay.hidden {
+      display: none;
+    }
+
+    .folio-card {
+      max-width: 540px;
+      width: 100%;
+      background: linear-gradient(180deg, #fcf4df 0%, #efdfb8 100%);
+      border: 3px solid #9e702a;
+      border-radius: 16px;
+      padding: 28px 30px;
+      box-shadow:
+        0 24px 54px rgba(0, 0, 0, 0.65),
+        inset 0 0 0 2px rgba(255, 248, 224, 0.75);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .folio-badge {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #7c4f1d;
+      background: rgba(201, 151, 62, 0.22);
+      border: 1px solid rgba(140, 98, 32, 0.4);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .folio-title {
+      margin: 0;
+      font-size: 40px;
+      line-height: 1.1;
+      color: #2b180a;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .folio-desc {
+      margin: 0;
+      font-size: 16.5px;
+      line-height: 1.48;
+      color: #4d341e;
+      max-width: 440px;
+    }
+
+    .folio-steps {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .step-chip {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: rgba(255, 252, 242, 0.8);
+      border: 1px solid rgba(158, 112, 42, 0.35);
+      color: #49301a;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      margin: 4px 0;
+    }
+
+    .stat-box {
+      background: rgba(255, 251, 240, 0.85);
+      border: 1.5px solid rgba(158, 112, 42, 0.38);
+      border-radius: 10px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-val {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: #241509;
+    }
+
+    .stat-lbl {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 12px;
+      color: #705336;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-primary {
+      min-height: 48px;
+      min-width: 200px;
+      padding: 12px 26px;
+      border-radius: 12px;
+      border: 2px solid #165931;
+      background: linear-gradient(180deg, #2fa35c 0%, #1d7540 100%);
+      color: #fffdf5;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 17px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 5px 16px rgba(21, 90, 48, 0.42);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    /* Responsive adjustments for narrow editor pane (~820px) */
+    @media (max-width: 960px) {
+      #desk-stage {
+        gap: 12px;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      }
+      .log-body-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .sketch-panel {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 6px 10px;
+      }
+      #sketch-canvas {
+        width: 148px;
+        height: 105px;
+      }
+      .log-sentence {
+        font-size: 17px;
+      }
+      .headword {
+        font-size: 24px;
+      }
+      .sense-def {
+        font-size: 14.5px;
+      }
+    }
+
+    /* Compact Landscape Phone (e.g. 844x390) */
+    @media (max-height: 460px) {
+      #ui-root {
+        padding: 6px 12px;
+      }
+      #hud-bar {
+        margin-bottom: 6px;
+        padding-left: 48px;
+      }
+      .hud-plate {
+        padding: 4px 10px;
+        font-size: 13px;
+      }
+      #desk-stage {
+        gap: 10px;
+        grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+      }
+      .notebook-shell {
+        padding: 6px 6px 7px 10px;
+      }
+      .notebook-page {
+        padding: 10px 12px 10px 14px;
+        gap: 7px;
+      }
+      .log-body-grid {
+        grid-template-columns: minmax(0, 1fr) 138px;
+        gap: 10px;
+      }
+      .sketch-panel {
+        flex-direction: column;
+        padding: 5px;
+        gap: 3px;
+      }
+      #sketch-canvas {
+        width: 124px;
+        height: 88px;
+      }
+      .log-sentence {
+        font-size: 15px;
+        line-height: 1.38;
+      }
+      .feedback-strip {
+        min-height: 38px;
+        padding: 5px 9px;
+        font-size: 13px;
+      }
+      .pos-tab {
+        min-height: 44px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+      .index-card {
+        padding: 8px 12px 10px;
+        gap: 6px;
+      }
+      .headword {
+        font-size: 21px;
+      }
+      .sense-btn {
+        min-height: 44px;
+        padding: 7px 10px;
+      }
+      .sense-def {
+        font-size: 13.5px;
+      }
+      .sense-ex {
+        font-size: 12px;
+      }
+      .card-hint {
+        display: none;
+      }
+      .folio-card {
+        padding: 16px 20px;
+        gap: 8px;
+      }
+      .folio-title {
+        font-size: 28px;
+      }
+      .folio-desc {
+        font-size: 14px;
+      }
+    }
+
+    /* Portrait Phone Fallback */
+    @media (max-width: 640px) and (orientation: portrait) {
+      #desk-stage {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        gap: 10px;
+        overflow-y: auto;
+      }
+      .log-body-grid {
+        grid-template-columns: 1fr 120px;
+      }
+      #sketch-canvas {
+        width: 108px;
+        height: 78px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="desk-canvas" aria-hidden="true"></canvas>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <header id="hud-bar">
+      <div class="hud-group">
+        <div class="hud-plate" id="hud-progress">Entry <strong id="val-entry">1 / 8</strong></div>
+        <div class="hud-plate" id="hud-score">Score <strong id="val-score">0</strong></div>
+        <div class="hud-plate" id="hud-streak">Streak <strong id="val-streak">0</strong></div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-plate" id="hud-turns" aria-label="Remaining page turns">
+          <span>Page Turns</span>
+          <div class="page-turns-wrap" id="page-pips"></div>
+        </div>
+        <button id="btn-mute" type="button" aria-label="Toggle audio">🔊 Sound</button>
+      </div>
+    </header>
+
+    <!-- Main Desk Workspace -->
+    <main id="desk-stage">
+      <!-- Left: Open Field-Log Notebook -->
+      <section class="notebook-shell" aria-label="Explorer Field Log">
+        <div class="notebook-page" id="notebook-page">
+          <div class="notebook-header">
+            <span class="log-code" id="log-code">LOG #04</span>
+            <span class="log-location" id="log-location">Oct 12 — Cedar Valley Ridge</span>
+          </div>
+
+          <div class="log-body-grid">
+            <div class="log-sentence-wrap">
+              <div class="log-prompt-label">Explorer Field Note</div>
+              <p class="log-sentence" id="log-sentence"></p>
+            </div>
+
+            <div class="sketch-panel">
+              <canvas id="sketch-canvas" width="220" height="156"></canvas>
+              <div class="sketch-caption" id="sketch-caption">Margin Sketch</div>
+            </div>
+          </div>
+
+          <div class="feedback-strip" id="feedback-strip">
+            <span id="feedback-text">Choose the matching Part of Speech tab, then pick the exact numbered meaning.</span>
+            <button id="btn-next-entry" type="button">Next Entry →</button>
+          </div>
+
+          <div id="verified-stamp" aria-hidden="true">✓ VERIFIED</div>
+        </div>
+      </section>
+
+      <!-- Right: Dictionary Index Card -->
+      <section class="index-card-wrap" aria-label="Dictionary Index Card">
+        <div class="pos-tabs" id="pos-tabs" role="tablist"></div>
+        <div class="index-card" id="index-card">
+          <div class="guide-row">
+            <span>Guide Words</span>
+            <strong id="card-guide-words">bar • barrel</strong>
+          </div>
+          <div class="headword-row">
+            <span class="headword" id="card-headword">bark</span>
+            <span class="pronunciation" id="card-pronunciation">/bahrk/</span>
+            <span class="active-pos-badge" id="card-pos-badge">Noun (n.)</span>
+          </div>
+          <div class="senses-list" id="senses-list"></div>
+          <div class="card-hint" id="card-hint">Tip: Check how the highlighted word works in the sentence!</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Title Overlay -->
+  <div class="modal-overlay" id="title-overlay">
+    <div class="folio-card">
+      <span class="folio-badge">Expedition Archive Desk</span>
+      <h1 class="folio-title">Field Log Lexicon</h1>
+      <p class="folio-desc">
+        Decode highlighted words in explorer field logs by checking guide words, switching Part-of-Speech tabs, and stamping the exact numbered meaning.
+      </p>
+      <div class="folio-steps">
+        <span class="step-chip">1. Read the Field Note</span>
+        <span class="step-chip">2. Pick Part of Speech</span>
+        <span class="step-chip">3. Stamp Exact Meaning</span>
+      </div>
+      <button class="btn-primary" id="btn-start" type="button">Open Field Log</button>
+    </div>
+  </div>
+
+  <!-- Expedition Complete / Out of Page Turns Overlay -->
+  <div class="modal-overlay hidden" id="result-overlay">
+    <div class="folio-card">
+      <span class="folio-badge" id="result-badge">Expedition Complete</span>
+      <h2 class="folio-title" id="result-title">Archive Verified!</h2>
+      <p class="folio-desc" id="result-desc"></p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-val" id="res-score">0</span>
+          <span class="stat-lbl">Score</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val" id="res-accuracy">100%</span>
+          <span class="stat-lbl">Accuracy</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-val" id="res-best">0</span>
+          <span class="stat-lbl">Best Score</span>
+        </div>
+      </div>
+      <button class="btn-primary" id="btn-replay" type="button">New Expedition</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

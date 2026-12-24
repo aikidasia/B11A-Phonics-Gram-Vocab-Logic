@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Plot Mountain Director</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --paper: #f8f0dc;
+      --paper-deep: #efe1c0;
+      --ink: #2c1e16;
+      --ink-soft: #5c4333;
+      --amber: #d98c2b;
+      --gold: #e7b244;
+      --terracotta: #b84a32;
+      --sage: #3f7a56;
+      --slate: #3b536b;
+      --shadow: rgba(44, 30, 22, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2b1f17;
+      font-family: 'Varela Round', sans-serif;
+      color: var(--ink);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic Overlay Root */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Studio HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      flex-wrap: nowrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .paper-plate {
+      background: rgba(248, 240, 220, 0.94);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      box-shadow: 0 3px 0 rgba(44, 30, 22, 0.22), 0 6px 14px rgba(44, 30, 22, 0.14);
+    }
+
+    .story-tabs {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 6px;
+    }
+
+    .story-tab {
+      appearance: none;
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: 'Varela Round', sans-serif;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+      transition: background 0.15s, transform 0.12s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .story-tab:hover {
+      background: rgba(217, 140, 43, 0.15);
+      color: var(--ink);
+    }
+
+    .story-tab.active {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    .story-tab .badge-star {
+      color: var(--gold);
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    /* Center Tension Meter */
+    .tension-plate {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 12px;
+      min-height: 44px;
+    }
+
+    .story-heading {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .story-heading-title {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .story-heading-sub {
+      font-size: 11px;
+      color: var(--ink-soft);
+      letter-spacing: 0.02em;
+    }
+
+    .tension-meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tension-svg {
+      width: 66px;
+      height: 26px;
+      overflow: visible;
+    }
+
+    .tension-count {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--terracotta);
+      white-space: nowrap;
+    }
+
+    /* Right Action Buttons */
+    .studio-btn {
+      appearance: none;
+      background: var(--paper);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 6px 12px;
+      min-height: 44px;
+      min-width: 44px;
+      font-family: 'Varela Round', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      box-shadow: 0 3px 0 rgba(44, 30, 22, 0.25);
+      transition: transform 0.1s, background 0.15s;
+      white-space: nowrap;
+    }
+
+    .studio-btn:hover {
+      background: #fff8e8;
+    }
+
+    .studio-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(44, 30, 22, 0.25);
+    }
+
+    .studio-btn.primary {
+      background: var(--terracotta);
+      color: #fffaf0;
+      border-color: var(--ink);
+    }
+
+    .studio-btn.primary:hover {
+      background: #c9553b;
+    }
+
+    .studio-btn.gold {
+      background: var(--gold);
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .studio-btn.gold:hover {
+      background: #f0bf54;
+    }
+
+    .mentor-btn {
+      padding: 4px 12px 4px 5px;
+    }
+
+    .mentor-avatar-sm {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+      background: #f3dfb8;
+      object-fit: cover;
+    }
+
+    /* Mentor Clue Popover */
+    #mentor-bubble {
+      position: fixed;
+      top: 68px;
+      right: 16px;
+      max-width: min(360px, calc(100vw - 32px));
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      z-index: 25;
+      animation: popIn 0.2s ease-out;
+    }
+
+    .mentor-avatar-lg {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: #f3dfb8;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .mentor-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mentor-name {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--terracotta);
+      margin: 0 0 3px 0;
+    }
+
+    .mentor-text {
+      font-size: 13.5px;
+      line-height: 1.38;
+      color: var(--ink);
+      margin: 0 0 8px 0;
+    }
+
+    .mentor-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .mini-btn {
+      appearance: none;
+      border: 1.5px solid var(--ink);
+      background: var(--paper-deep);
+      color: var(--ink);
+      font-family: 'Varela Round', sans-serif;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      min-height: 32px;
+    }
+
+    .mini-btn:hover {
+      background: var(--gold);
+    }
+
+    /* Continuity Break Toast */
+    #continuity-toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(520px, calc(100vw - 32px));
+      background: #3d1e18;
+      color: #fff4e4;
+      border: 2px solid #e7b244;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 14px;
+      line-height: 1.35;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      z-index: 26;
+      animation: popIn 0.18s ease-out;
+    }
+
+    #continuity-toast strong {
+      color: #f6c967;
+    }
+
+    /* Selection Prompt Pill (bottom-left above tray) */
+    #hint-pill {
+      position: fixed;
+      top: 64px;
+      left: 16px;
+      background: rgba(44, 30, 22, 0.85);
+      color: var(--paper);
+      border: 1.5px solid var(--gold);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      z-index: 15;
+    }
+
+    /* Title Sketchpad Cover Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(44, 30, 22, 0.28) 0%, rgba(28, 18, 12, 0.68) 100%);
+      padding: 16px;
+    }
+
+    .sketchpad-cover {
+      width: min(560px, 94vw);
+      background: linear-gradient(180deg, #faf2df 0%, #f1e2c1 100%);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      padding: 24px 28px 22px;
+      box-shadow: 0 14px 36px rgba(20, 12, 8, 0.48), inset 0 0 0 5px rgba(217, 140, 43, 0.25);
+      text-align: center;
+      position: relative;
+    }
+
+    .cover-kicker {
+      display: inline-block;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+      border-bottom: 1.5px solid rgba(184, 74, 50, 0.4);
+      padding-bottom: 3px;
+      margin-bottom: 8px;
+    }
+
+    .cover-title {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1.08;
+      margin: 0 0 8px 0;
+      color: var(--ink);
+    }
+
+    .cover-desc {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      margin: 0 auto 16px;
+      max-width: 440px;
+    }
+
+    .cover-arc-preview {
+      width: 240px;
+      height: 54px;
+      margin: 0 auto 16px;
+      display: block;
+    }
+
+    .cover-start-btn {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 20px;
+      padding: 12px 30px;
+      min-height: 52px;
+      border-radius: 12px;
+      letter-spacing: 0.03em;
+    }
+
+    .cover-controls-note {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+
+    /* Mini-Film Cinema Overlay */
+    #cinema-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: max(12px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+      pointer-events: none;
+    }
+
+    .cinema-top-bar {
+      width: min(860px, 96vw);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .cinema-badge {
+      background: rgba(28, 19, 14, 0.88);
+      color: var(--gold);
+      border: 2px solid var(--gold);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cinema-dc-pill {
+      background: var(--gold);
+      color: var(--ink);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-family: 'Varela Round', sans-serif;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .cinema-bottom-box {
+      width: min(820px, 94vw);
+      background: rgba(24, 16, 12, 0.9);
+      color: #fdf6e6;
+      border: 2px solid rgba(231, 178, 68, 0.75);
+      border-radius: 12px;
+      padding: 12px 18px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .cinema-beat-title {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--gold);
+      margin: 0 0 4px 0;
+    }
+
+    .cinema-caption {
+      font-size: 15px;
+      line-height: 1.4;
+      margin: 0 0 8px 0;
+      color: #fffaf0;
+    }
+
+    .cinema-dots {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cinema-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: rgba(255, 248, 232, 0.55);
+      padding: 2px 7px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 248, 232, 0.2);
+    }
+
+    .cinema-dot.active {
+      background: var(--gold);
+      color: var(--ink);
+      border-color: var(--gold);
+      font-weight: 700;
+    }
+
+    .cinema-dot.done {
+      color: #c8e6c9;
+      border-color: rgba(200, 230, 201, 0.45);
+    }
+
+    /* Completion & Director's Cut Modal */
+    #complete-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(24, 16, 12, 0.62);
+      padding: 14px;
+    }
+
+    .complete-card {
+      width: min(560px, 95vw);
+      background: linear-gradient(180deg, #fbf3e1 0%, #f1e1bf 100%);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      padding: 20px 24px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+      text-align: center;
+      animation: popIn 0.22s ease-out;
+    }
+
+    .complete-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sage);
+      margin-bottom: 4px;
+    }
+
+    .complete-title {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 28px;
+      margin: 0 0 6px 0;
+      color: var(--ink);
+    }
+
+    .complete-stats {
+      font-size: 14px;
+      color: var(--ink-soft);
+      margin: 0 0 14px 0;
+    }
+
+    .dc-unlock-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(231, 178, 68, 0.18);
+      border: 2px dashed var(--amber);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .dc-thumb {
+      width: 104px;
+      height: 78px;
+      border-radius: 7px;
+      border: 2px solid var(--ink);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .dc-info h4 {
+      margin: 0 0 3px 0;
+      font-family: 'Spectral', serif;
+      font-size: 16px;
+      color: var(--terracotta);
+    }
+
+    .dc-info p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .complete-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Compact Landscape Phone & Narrow Editor Pane Tweaks */
+    @media (max-width: 900px) {
+      #hud-top {
+        gap: 6px;
+      }
+      .hud-group {
+        gap: 5px;
+      }
+      .story-tabs {
+        padding: 3px 4px;
+        gap: 3px;
+      }
+      .story-tab {
+        padding: 4px 6px;
+        font-size: 11px;
+      }
+      .tension-plate {
+        padding: 3px 8px;
+        gap: 6px;
+      }
+      .story-heading-title {
+        font-size: 12.5px;
+      }
+      .tension-svg {
+        width: 44px;
+      }
+      .studio-btn {
+        font-size: 12px;
+        padding: 4px 8px;
+        min-width: 38px;
+      }
+      .mentor-btn {
+        padding: 3px 8px 3px 4px;
+      }
+      .mentor-avatar-sm {
+        width: 26px;
+        height: 26px;
+      }
+    }
+
+    @media (max-height: 450px) {
+      #ui-layer {
+        padding: 6px 10px;
+      }
+      .story-tab {
+        min-height: 32px;
+        padding: 4px 7px;
+        font-size: 11.5px;
+      }
+      .tension-plate {
+        min-height: 36px;
+        padding: 3px 9px;
+      }
+      .story-heading-sub {
+        display: none;
+      }
+      .studio-btn {
+        min-height: 38px;
+        font-size: 12.5px;
+      }
+      .sketchpad-cover {
+        padding: 14px 20px;
+      }
+      .cover-arc-preview {
+        height: 34px;
+        margin-bottom: 10px;
+      }
+      .cover-desc {
+        font-size: 13.5px;
+        margin-bottom: 10px;
+      }
+      .complete-card {
+        padding: 14px 18px;
+      }
+      .complete-title {
+        font-size: 22px;
+      }
+      .dc-thumb {
+        width: 80px;
+        height: 60px;
+      }
+      .cinema-bottom-box {
+        padding: 8px 14px;
+      }
+      .cinema-beat-title {
+        font-size: 15px;
+      }
+      .cinema-caption {
+        font-size: 13px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="ui-layer">
+    <!-- Top Studio HUD (hidden on title screen) -->
+    <header id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div id="story-tabs" class="paper-plate story-tabs interactive" role="tablist" aria-label="Stories"></div>
+      </div>
+
+      <div class="paper-plate tension-plate">
+        <div class="story-heading">
+          <span id="hud-story-title" class="story-heading-title">The Clockwork Owl</span>
+          <span id="hud-story-sub" class="story-heading-sub">Drag or tap cards onto the mountain</span>
+        </div>
+        <div class="tension-meter-wrap" title="Story Tension Progress">
+          <svg class="tension-svg" viewBox="0 0 66 26" aria-hidden="true">
+            <path d="M 4 22 Q 18 20 24 12 T 33 4 T 42 12 T 62 22" fill="none" stroke="#c8b391" stroke-width="2.5" stroke-linecap="round" />
+            <path id="tension-fill-path" d="M 4 22 Q 18 20 24 12 T 33 4 T 42 12 T 62 22" fill="none" stroke="#d98c2b" stroke-width="3" stroke-linecap="round" stroke-dasharray="80" stroke-dashoffset="80" />
+            <circle id="t-dot-0" cx="6" cy="21" r="2.8" fill="#c8b391" />
+            <circle id="t-dot-1" cx="19" cy="14" r="2.8" fill="#c8b391" />
+            <circle id="t-dot-2" cx="33" cy="4" r="3.4" fill="#c8b391" />
+            <circle id="t-dot-3" cx="47" cy="14" r="2.8" fill="#c8b391" />
+            <circle id="t-dot-4" cx="60" cy="21" r="2.8" fill="#c8b391" />
+          </svg>
+          <span id="hud-tension-count" class="tension-count">0/5</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button id="btn-dc-toggle" class="studio-btn gold interactive hidden" type="button" title="Toggle Director's Cut Bonus Scene">
+          <span>★ Director's Cut</span>
+        </button>
+        <button id="btn-mentor" class="studio-btn mentor-btn interactive" type="button" aria-label="Ask Mentor Director for a clue">
+          <img src="assets/sprites/mentor_director.png" alt="" class="mentor-avatar-sm">
+          <span>Clue</span>
+        </button>
+        <button id="btn-mute" class="studio-btn interactive" type="button" aria-label="Toggle audio">
+          <span id="mute-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+  </div>
+
+  <!-- Selection Hint Pill -->
+  <div id="hint-pill" class="hidden">Card selected — tap a mountain station to place it</div>
+
+  <!-- Mentor Clue Popover -->
+  <aside id="mentor-bubble" class="paper-plate interactive hidden" role="dialog" aria-label="Mentor Director Clue">
+    <img src="assets/sprites/mentor_director.png" alt="Mentor Director" class="mentor-avatar-lg">
+    <div class="mentor-content">
+      <h3 class="mentor-name">Director Clara's Note</h3>
+      <p id="mentor-text" class="mentor-text"></p>
+      <div class="mentor-actions">
+        <button id="btn-mentor-spot" class="mini-btn" type="button">Highlight Beat</button>
+        <button id="btn-mentor-close" class="mini-btn" type="button">Got It</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Continuity Break Toast -->
+  <div id="continuity-toast" class="hidden" role="status" aria-live="polite"></div>
+
+  <!-- Title Cover Overlay -->
+  <section id="title-overlay" class="interactive" aria-label="Plot Mountain Director Title Screen">
+    <div class="sketchpad-cover">
+      <div class="cover-kicker">Animated-Short Storyboard Studio</div>
+      <h1 class="cover-title">Plot Mountain Director</h1>
+      <p class="cover-desc">
+        Place scrambled scene cards onto the five structural elevations — from Exposition to peak Climax and Resolution — then roll your animated mini-film!
+      </p>
+      <svg class="cover-arc-preview" viewBox="0 0 240 54" aria-hidden="true">
+        <path d="M 14 44 C 52 44, 72 28, 92 22 C 106 16, 114 8, 120 8 C 126 8, 134 16, 148 22 C 168 28, 188 44, 226 44" fill="none" stroke="#2c1e16" stroke-width="2.5" stroke-dasharray="5 4" />
+        <circle cx="24" cy="43" r="5" fill="#d98c2b" stroke="#2c1e16" stroke-width="2" />
+        <circle cx="72" cy="28" r="5" fill="#d98c2b" stroke="#2c1e16" stroke-width="2" />
+        <circle cx="120" cy="8" r="6.5" fill="#b84a32" stroke="#2c1e16" stroke-width="2" />
+        <circle cx="168" cy="28" r="5" fill="#d98c2b" stroke="#2c1e16" stroke-width="2" />
+        <circle cx="216" cy="43" r="5" fill="#d98c2b" stroke="#2c1e16" stroke-width="2" />
+      </svg>
+      <button id="btn-start" class="studio-btn primary cover-start-btn" type="button">Open Sketchpad</button>
+      <div id="cover-controls-note" class="cover-controls-note">Drag &amp; drop or click cards to plot all 3 original tales</div>
+    </div>
+  </section>
+
+  <!-- Mini-Film Cinema Overlay -->
+  <section id="cinema-overlay" class="hidden" aria-label="Animated Mini-Film Playback">
+    <div class="cinema-top-bar">
+      <div class="cinema-badge">
+        <span id="cinema-station-label">1. EXPOSITION</span>
+        <span id="cinema-dc-pill" class="cinema-dc-pill hidden">Director's Cut</span>
+      </div>
+      <div class="hud-group">
+        <button id="btn-cinema-next" class="studio-btn interactive" type="button">Next Beat ▸</button>
+        <button id="btn-cinema-skip" class="studio-btn interactive" type="button">Skip Film</button>
+      </div>
+    </div>
+    <div class="cinema-bottom-box">
+      <h2 id="cinema-beat-title" class="cinema-beat-title"></h2>
+      <p id="cinema-caption" class="cinema-caption"></p>
+      <div id="cinema-dots" class="cinema-dots"></div>
+    </div>
+  </section>
+
+  <!-- Story Complete & Director's Cut Unlocked Modal -->
+  <section id="complete-overlay" class="interactive hidden" role="dialog" aria-label="Story Complete">
+    <div class="complete-card">
+      <div id="complete-kicker" class="complete-kicker">That's a Wrap!</div>
+      <h2 id="complete-title" class="complete-title">The Clockwork Owl's First Flight</h2>
+      <p id="complete-stats" class="complete-stats">All 5 story beats plotted smoothly!</p>
+      <div id="dc-unlock-box" class="dc-unlock-box">
+        <img id="dc-thumb" class="dc-thumb" src="assets/cards/owl_dc.jpg" alt="Director's Cut Scene">
+        <div class="dc-info">
+          <h4 id="dc-title">★ Director's Cut Unlocked!</h4>
+          <p id="dc-desc"></p>
+        </div>
+      </div>
+      <div class="complete-actions">
+        <button id="btn-swap-dc" class="studio-btn gold" type="button">★ Watch Director's Cut</button>
+        <button id="btn-replay-film" class="studio-btn" type="button">Replay Film</button>
+        <button id="btn-next-story" class="studio-btn primary" type="button">Next Story ▸</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
