@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Idea Temple Architect</title>
+  <link rel="stylesheet" href="src/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-root">
+    <!-- Full-viewport Phaser 4 architectural blueprint canvas -->
+    <div id="phaser-container" aria-label="Idea Temple Blueprint Stage"></div>
+
+    <!-- Diegetic blueprint UI overlay (pointer-events: none on container) -->
+    <div id="ui-overlay">
+      <!-- Top HUD Bar -->
+      <header id="hud-bar" class="hidden">
+        <div class="hud-left">
+          <div class="brand-chip">
+            <span class="bp-code" id="hud-bp-code">BP-01</span>
+            <span class="bp-title" id="hud-bp-title">Busy Honeybees</span>
+          </div>
+          <nav class="level-dots" id="hud-level-dots" aria-label="Blueprint Levels"></nav>
+        </div>
+        <div class="hud-right">
+          <div class="score-pill" id="hud-score">Score: 0</div>
+          <button type="button" class="hud-btn" id="btn-hint" title="Show Architect Hint">
+            <span class="btn-icon">?</span>
+            <span class="btn-label">Hint</span>
+          </button>
+          <button type="button" class="hud-btn" id="btn-mute" title="Toggle Audio" aria-pressed="false">
+            <span class="btn-icon" id="mute-icon">♪</span>
+            <span class="btn-label" id="mute-label">Sound</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Gameplay Workspace -->
+      <main id="workspace" class="hidden">
+        <!-- Left Blueprint Dossier & Parts Tray -->
+        <aside id="dossier-panel" aria-label="Nonfiction Blueprint Dossier" data-mobile-tab="passage">
+          <div class="mobile-tabs" role="tablist" aria-label="Blueprint Sections">
+            <button type="button" class="mobile-tab active" data-tab-btn="passage" role="tab" aria-selected="true">
+              Passage
+            </button>
+            <button type="button" class="mobile-tab" data-tab-btn="roof" role="tab" aria-selected="false">
+              1. Roof
+            </button>
+            <button type="button" class="mobile-tab" data-tab-btn="pillars" role="tab" aria-selected="false">
+              2. Pillars
+            </button>
+          </div>
+
+          <section class="dossier-section passage-card" data-tab-panel="passage">
+            <div class="section-header">
+              <span class="step-badge">DOSSIER</span>
+              <span class="grade-tag" id="passage-grade">Grade 2–3</span>
+            </div>
+            <p class="passage-text" id="passage-text"></p>
+          </section>
+
+          <section class="dossier-section" data-tab-panel="roof">
+            <div class="section-header">
+              <span class="step-badge">STEP 1</span>
+              <h2 class="section-title">Select Main-Idea Roof Beam</h2>
+            </div>
+            <div class="roof-list" id="roof-list"></div>
+          </section>
+
+          <section class="dossier-section" data-tab-panel="pillars">
+            <div class="section-header">
+              <span class="step-badge">STEP 2</span>
+              <h2 class="section-title">Place Supporting Pillars</h2>
+              <span class="slot-counter" id="pillar-counter">0 / 3</span>
+            </div>
+            <div class="pillar-list" id="pillar-list"></div>
+          </section>
+        </aside>
+
+        <!-- Right Stage Overlay (Feedback Banner + Bottom Action Controls) -->
+        <section id="stage-overlay">
+          <div id="hint-banner" class="stage-banner hint-banner hidden" role="status">
+            <div class="banner-tag">ARCHITECT HINT</div>
+            <div class="banner-body" id="hint-text"></div>
+            <button type="button" class="banner-close" id="btn-close-hint" aria-label="Close Hint">×</button>
+          </div>
+
+          <div id="feedback-banner" class="stage-banner hidden" role="alert">
+            <div class="banner-tag" id="feedback-tag">LOAD TEST REPORT</div>
+            <div class="banner-body" id="feedback-text"></div>
+          </div>
+
+          <div class="stage-spacer"></div>
+
+          <div id="stage-actions">
+            <button type="button" class="action-btn secondary-btn" id="btn-clear">
+              Clear Temple
+            </button>
+            <button type="button" class="action-btn primary-btn" id="btn-load-test">
+              Run Load Test
+            </button>
+            <button type="button" class="action-btn gold-btn hidden" id="btn-next-level">
+              Next Blueprint →
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- Drag Ghost Preview -->
+      <div id="drag-ghost" class="hidden" aria-hidden="true"></div>
+
+      <!-- Title Overlay (over live animated blueprint temple) -->
+      <div id="title-screen" class="modal-backdrop">
+        <div class="title-card">
+          <div class="title-crest">
+            <img src="assets/sprites/gold_seal.png" alt="Architect Seal" class="crest-img">
+          </div>
+          <div class="title-kicker">NONFICTION ENGINEERING STUDIO • GRADES 2–5</div>
+          <h1 class="game-title">IDEA TEMPLE ARCHITECT</h1>
+          <p class="title-subtitle">
+            Engineer rock-solid temples by crowning each nonfiction passage with its true
+            <strong>Main Idea</strong> roof and supporting it with load-bearing <strong>Key Detail</strong> pillars.
+          </p>
+          <div class="title-steps">
+            <div class="mini-step">
+              <span class="mini-num">1</span>
+              <span>Read the passage dossier</span>
+            </div>
+            <div class="mini-step">
+              <span class="mini-num">2</span>
+              <span>Place the Main-Idea roof</span>
+            </div>
+            <div class="mini-step">
+              <span class="mini-num">3</span>
+              <span>Slide pillars &amp; test load</span>
+            </div>
+          </div>
+          <button type="button" class="start-cta" id="btn-start" disabled>
+            Start Drafting
+          </button>
+        </div>
+      </div>
+
+      <!-- Final Victory Overlay -->
+      <div id="victory-screen" class="modal-backdrop hidden">
+        <div class="title-card victory-card">
+          <div class="title-crest">
+            <img src="assets/sprites/gold_seal.png" alt="Master Architect Seal" class="crest-img">
+          </div>
+          <div class="title-kicker">ALL 6 BLUEPRINTS APPROVED</div>
+          <h1 class="game-title gold-title">MASTER ARCHITECT!</h1>
+          <p class="title-subtitle" id="victory-summary">
+            Every nonfiction temple passed its structural load test with flying colors.
+          </p>
+          <div class="victory-stats">
+            <div class="stat-box">
+              <span class="stat-label">FINAL SCORE</span>
+              <span class="stat-value" id="victory-score">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">TEMPLES BUILT</span>
+              <span class="stat-value" id="victory-count">6 / 6</span>
+            </div>
+          </div>
+          <button type="button" class="start-cta gold-cta" id="btn-play-again">
+            Draft Again
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

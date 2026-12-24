@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Ripple Effect Dominoes</title>
+  <style>
+    @font-face {
+      font-family: 'Lilita One';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --wood-dark: #3b2112;
+      --wood-mid: #5c341d;
+      --wood-light: #7c4a2a;
+      --brass-bright: #f5c95c;
+      --brass-mid: #c9922c;
+      --brass-dark: #875b14;
+      --cream: #fdf6e3;
+      --cream-warm: #f7e9c7;
+      --ink: #2c1a0e;
+      --emerald: #1f7a5a;
+      --crimson: #c6392c;
+      --gold-glow: rgba(245, 201, 92, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #23140b;
+      font-family: 'Varela Round', system-ui, sans-serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport non-blocking HUD layer */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    /* Top Workshop Bar */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: nowrap;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease;
+    }
+    #top-hud.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .wood-plate {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #5b331c 0%, #3d2111 100%);
+      border: 2.5px solid var(--brass-mid);
+      border-radius: 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 232, 168, 0.35);
+      color: var(--cream);
+    }
+
+    #level-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      min-height: 44px;
+      max-width: 44vw;
+    }
+
+    .category-badge {
+      font-family: 'Lilita One', cursive;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--emerald);
+      color: #fff;
+      border: 1.5px solid #7fe0ba;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .category-badge.story {
+      background: #b85c24;
+      border-color: #f8b780;
+    }
+    .category-badge.history {
+      background: #6b4897;
+      border-color: #c9aef0;
+    }
+
+    #level-title-wrap {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    #level-title {
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(16px, 2vw, 22px);
+      color: var(--brass-bright);
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.65);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #level-goal {
+      font-size: clamp(11px, 1.25vw, 13px);
+      color: #f4e6c8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Level Selector Pills */
+    #level-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 8px;
+      min-height: 44px;
+    }
+
+    .level-pill {
+      pointer-events: auto;
+      appearance: none;
+      border: 2px solid #966a22;
+      background: #2b170b;
+      color: #ecdcb8;
+      font-family: 'Lilita One', cursive;
+      font-size: 15px;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .level-pill:hover {
+      transform: translateY(-1px);
+      border-color: var(--brass-bright);
+    }
+    .level-pill.active {
+      background: linear-gradient(180deg, #f8d46c 0%, #c88d26 100%);
+      color: #2b1608;
+      border-color: #fff2be;
+      box-shadow: 0 0 10px var(--gold-glow);
+    }
+    .level-pill.completed::after {
+      content: '★';
+      position: absolute;
+      top: -6px;
+      right: -5px;
+      font-size: 12px;
+      color: #ffe055;
+      text-shadow: 0 1px 2px #000;
+    }
+
+    /* Action Buttons (Right side of top bar) */
+    #hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .brass-btn {
+      pointer-events: auto;
+      appearance: none;
+      font-family: 'Lilita One', cursive;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      color: #2c1708;
+      background: linear-gradient(180deg, #fce084 0%, #d4962c 100%);
+      border: 2.5px solid #fff0b3;
+      border-bottom-color: #7d4f0f;
+      border-radius: 12px;
+      padding: 8px 14px;
+      min-height: 44px;
+      min-width: 44px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .brass-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+    .brass-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .brass-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .brass-btn.secondary {
+      background: linear-gradient(180deg, #6b3f24 0%, #442513 100%);
+      color: var(--cream);
+      border-color: var(--brass-mid);
+    }
+
+    .brass-btn.primary-topple {
+      background: linear-gradient(180deg, #ff6c47 0%, #c93322 100%);
+      color: #fffdf5;
+      border-color: #ffd1a6;
+      border-bottom-color: #6b140a;
+      font-size: clamp(16px, 2vw, 20px);
+      padding: 9px 22px;
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+    }
+    .brass-btn.primary-topple.ready-pulse {
+      animation: topplePulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes topplePulse {
+      0%, 100% { box-shadow: 0 4px 12px rgba(0,0,0,0.45), 0 0 0 0 rgba(255, 198, 72, 0.75); }
+      50% { box-shadow: 0 4px 16px rgba(0,0,0,0.45), 0 0 0 10px rgba(255, 198, 72, 0); }
+    }
+
+    /* Floating Middle Action Bar (Topple button + Hint prompt, anchored neatly between track and dock) */
+    #action-bar {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(33dvh + 6px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease;
+      z-index: 12;
+    }
+    #action-bar.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    #status-chip {
+      pointer-events: none;
+      background: rgba(34, 19, 10, 0.88);
+      border: 2px solid var(--brass-mid);
+      color: #fdf2d6;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: clamp(12px, 1.4vw, 14px);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+      white-space: nowrap;
+    }
+
+    /* Stall Feedback Banner — anchored at bottom over dock so stalled dominoes & smoke puff stay in full view */
+    #stall-banner {
+      position: fixed;
+      left: 50%;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      width: min(560px, calc(100vw - 32px));
+      background: linear-gradient(180deg, #fff9ea 0%, #f5e5c0 100%);
+      border: 3.5px solid #c6432b;
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 25;
+      animation: popInCenter 0.22s ease-out forwards;
+    }
+    #stall-banner.visible {
+      display: flex;
+    }
+
+    @keyframes popInCenter {
+      from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(0.95); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    }
+
+    .stall-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .stall-title {
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(18px, 2.2vw, 22px);
+      color: #b8301b;
+    }
+    .stall-tag {
+      font-family: 'Lilita One', cursive;
+      font-size: 12px;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #fbe1d4;
+      color: #9e2d18;
+      border: 1.5px solid #d9765f;
+    }
+    #stall-reason {
+      font-size: clamp(14px, 1.6vw, 16px);
+      line-height: 1.4;
+      color: #362010;
+      margin: 0;
+    }
+    .stall-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 2px;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(20, 42, 34, 0.28) 0%, rgba(16, 10, 5, 0.72) 100%);
+      pointer-events: auto;
+      z-index: 40;
+      padding: 20px;
+      transition: opacity 0.3s ease;
+    }
+    #title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .title-card {
+      width: min(560px, 94vw);
+      background: linear-gradient(180deg, #56311b 0%, #371e0f 100%);
+      border: 4px solid var(--brass-bright);
+      border-radius: 24px;
+      padding: clamp(20px, 3.5vw, 34px) clamp(20px, 4vw, 36px);
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 2px 0 rgba(255, 240, 190, 0.4);
+      color: var(--cream);
+      position: relative;
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-family: 'Lilita One', cursive;
+      font-size: 14px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #2b1608;
+      background: var(--brass-bright);
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .title-card h1 {
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(34px, 6vw, 54px);
+      line-height: 1.05;
+      margin: 0 0 12px;
+      color: #ffdf73;
+      text-shadow: 0 4px 0 #261206, 0 8px 18px rgba(0, 0, 0, 0.55);
+    }
+
+    .title-card p {
+      font-size: clamp(14px, 2vw, 17px);
+      line-height: 1.45;
+      color: #f7e9c7;
+      margin: 0 0 20px;
+    }
+
+    .title-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .title-step {
+      background: rgba(25, 14, 7, 0.55);
+      border: 1.5px solid rgba(245, 201, 92, 0.45);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 13px;
+      line-height: 1.3;
+      color: #faeed0;
+    }
+    .title-step strong {
+      display: block;
+      font-family: 'Lilita One', cursive;
+      font-size: 15px;
+      color: var(--brass-bright);
+      margin-bottom: 3px;
+    }
+
+    #btn-play {
+      font-size: clamp(20px, 2.8vw, 26px);
+      padding: 12px 42px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ff7a52 0%, #cf3421 100%);
+      color: #fffef7;
+      border: 3px solid #ffe0b5;
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Level Complete Victory Modal */
+    #victory-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 10, 6, 0.62);
+      pointer-events: auto;
+      z-index: 35;
+      padding: 16px;
+    }
+    #victory-overlay.visible {
+      display: flex;
+    }
+
+    .victory-card {
+      width: min(580px, 95vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fff9ea 0%, #f4e2b8 100%);
+      border: 4px solid var(--brass-mid);
+      border-radius: 22px;
+      padding: clamp(18px, 3vw, 28px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      color: var(--ink);
+      text-align: center;
+      animation: popIn 0.25s ease-out forwards;
+    }
+
+    .victory-card h2 {
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(26px, 4vw, 36px);
+      margin: 0 0 6px;
+      color: #1c6b4d;
+    }
+
+    .victory-subtitle {
+      font-size: clamp(14px, 1.8vw, 16px);
+      color: #5b3b20;
+      margin: 0 0 14px;
+    }
+
+    .chain-recap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      background: rgba(92, 52, 29, 0.08);
+      border: 2px solid rgba(164, 114, 34, 0.35);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+    }
+
+    .recap-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: clamp(13px, 1.6vw, 15px);
+      line-height: 1.3;
+    }
+    .recap-num {
+      font-family: 'Lilita One', cursive;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--emerald);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+    .recap-num.trigger {
+      background: var(--crimson);
+    }
+
+    .victory-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Compact Landscape Phone & Narrow Editor Pane Adjustments */
+    @media (max-height: 460px), (max-width: 860px) {
+      #ui-layer {
+        padding: 6px 10px;
+      }
+      #level-info {
+        padding: 4px 10px;
+        min-height: 38px;
+      }
+      #level-goal {
+        display: none;
+      }
+      #level-pills {
+        padding: 3px 6px;
+        min-height: 38px;
+        gap: 4px;
+      }
+      .level-pill {
+        width: 30px;
+        height: 30px;
+        font-size: 13px;
+      }
+      .brass-btn {
+        min-height: 38px;
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      .brass-btn.primary-topple {
+        padding: 7px 16px;
+        font-size: 15px;
+      }
+      #action-bar {
+        bottom: calc(32dvh + 4px);
+      }
+      #stall-banner {
+        bottom: 10px;
+        padding: 10px 14px;
+      }
+      .title-steps {
+        display: none;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <div id="top-hud">
+      <div id="level-info" class="wood-plate">
+        <span id="level-category" class="category-badge">Science</span>
+        <div id="level-title-wrap">
+          <div id="level-title">1. The Water Cycle</div>
+          <div id="level-goal">Wire the Cause → Effect chain, then topple!</div>
+        </div>
+      </div>
+
+      <div id="level-pills" class="wood-plate" aria-label="Level Selector"></div>
+
+      <div id="hud-controls">
+        <button id="btn-reset" class="brass-btn secondary" type="button" title="Clear Track (R)">↺ Clear</button>
+        <button id="btn-mute" class="brass-btn secondary" type="button" title="Toggle Audio (M)">🔊</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Middle Action Bar: Status + Topple Button -->
+  <div id="action-bar">
+    <div id="status-chip">Drag or tap tiles into the track slots</div>
+    <button id="btn-topple" class="brass-btn primary-topple" type="button">▶ Topple!</button>
+  </div>
+
+  <!-- Stall Explanation Banner -->
+  <div id="stall-banner" role="alert">
+    <div class="stall-header">
+      <span id="stall-title" class="stall-title">💨 Chain Stalled!</span>
+      <span id="stall-tag" class="stall-tag">Broken Link</span>
+    </div>
+    <p id="stall-reason"></p>
+    <div class="stall-actions">
+      <button id="btn-retry-stall" class="brass-btn" type="button">Fix Track</button>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-eyebrow">Grades 2–5 • Cause &amp; Effect Workshop</div>
+      <h1>Ripple Effect Dominoes</h1>
+      <p>Arrange event dominoes in true <strong>Cause → Effect</strong> order, watch out for tricky coincidences, and tip the trigger to spark a chain reaction!</p>
+      <div class="title-steps">
+        <div class="title-step"><strong>1. Wire</strong>Place tiles from Trigger to Bell</div>
+        <div class="title-step"><strong>2. Filter</strong>Leave coincidences in the tray</div>
+        <div class="title-step"><strong>3. Topple!</strong>Watch each link prove the chain</div>
+      </div>
+      <button id="btn-play" class="brass-btn" type="button" disabled>Loading Workshop…</button>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div id="victory-overlay">
+    <div class="victory-card">
+      <h2 id="victory-heading">🔔 Chain Complete!</h2>
+      <p id="victory-subtitle" class="victory-subtitle">Every Cause sparked the right Effect!</p>
+      <div id="chain-recap" class="chain-recap"></div>
+      <div class="victory-actions">
+        <button id="btn-replay-level" class="brass-btn secondary" type="button">↺ Replay</button>
+        <button id="btn-next-level" class="brass-btn primary-topple" type="button">Next Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

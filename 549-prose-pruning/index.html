@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Prose &amp; Pruning</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --ink: #2f2419;
+      --ink-soft: #5c4b39;
+      --parchment: #fbf5e6;
+      --parchment-deep: #f0e4c8;
+      --wood: #6e472b;
+      --wood-dark: #4a2d19;
+      --wood-light: #91623e;
+      --sage: #4a7856;
+      --sage-dark: #2f5539;
+      --sage-light: #e2efe2;
+      --gold: #d99b26;
+      --gold-light: #fdf0cc;
+      --berry: #b8443d;
+      --berry-light: #fbe5e3;
+      --shadow: 0 4px 14px rgba(47, 36, 25, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #efe4ca;
+      font-family: 'Varela Round', sans-serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Diegetic Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      max-width: 1040px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(251, 245, 230, 0.95);
+      border: 2px solid var(--wood);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(47, 36, 25, 0.16);
+      white-space: nowrap;
+    }
+
+    .pill strong {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .pill.timer-warn {
+      background: #fff1db;
+      border-color: var(--gold);
+      color: #8a5600;
+    }
+
+    .pill.timer-danger {
+      background: var(--berry-light);
+      border-color: var(--berry);
+      color: var(--berry);
+      animation: pulse-warn 0.8s ease-in-out infinite;
+    }
+
+    @keyframes pulse-warn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .btn-shears {
+      pointer-events: auto;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f5ebd4;
+      border: 2px solid #9c7e5a;
+      border-radius: 999px;
+      padding: 5px 13px;
+      min-height: 36px;
+      font-family: 'Varela Round', sans-serif;
+      font-size: 13px;
+      color: var(--ink-soft);
+      box-shadow: 0 2px 6px rgba(47, 36, 25, 0.14);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-shears.ready {
+      background: linear-gradient(180deg, #ffefc2 0%, #f5d06d 100%);
+      border-color: #9e6b0b;
+      color: #4a2d00;
+      box-shadow: 0 0 12px rgba(217, 155, 38, 0.55);
+    }
+
+    .btn-shears.armed {
+      background: linear-gradient(180deg, #5e946c 0%, #3d6b49 100%);
+      border-color: #214029;
+      color: #fffdf5;
+      transform: scale(1.04);
+      box-shadow: 0 0 14px rgba(74, 120, 86, 0.65);
+    }
+
+    .btn-icon {
+      pointer-events: auto;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(251, 245, 230, 0.95);
+      border: 2px solid var(--wood);
+      color: var(--ink);
+      font-size: 16px;
+      box-shadow: 0 2px 6px rgba(47, 36, 25, 0.16);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-icon:hover, .btn-icon:active {
+      background: var(--gold-light);
+      transform: scale(1.06);
+    }
+
+    /* Wooden Topic Sentence Signpost */
+    #topic-signpost {
+      position: relative;
+      width: 100%;
+      max-width: 820px;
+      background: linear-gradient(180deg, #7c5132 0%, #633e23 100%);
+      border: 3px solid var(--wood-dark);
+      border-radius: 14px;
+      padding: 7px 16px 9px;
+      box-shadow: 0 5px 14px rgba(47, 36, 25, 0.32), inset 0 1px 0 rgba(255, 232, 194, 0.25);
+      text-align: center;
+    }
+
+    .signpost-tag {
+      display: inline-block;
+      background: var(--parchment-deep);
+      color: var(--wood-dark);
+      border: 1.5px solid var(--wood-dark);
+      border-radius: 999px;
+      padding: 1px 10px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    #topic-text {
+      margin: 0;
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: clamp(15px, 2.1vw, 20px);
+      line-height: 1.28;
+      color: #fffaf0;
+      text-shadow: 0 1px 2px rgba(34, 20, 10, 0.65);
+    }
+
+    /* Floating Feedback Toast */
+    #feedback-toast {
+      position: fixed;
+      top: 142px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 400;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: min(92vw, 560px);
+      text-align: center;
+      z-index: 20;
+    }
+
+    #feedback-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #feedback-toast.good {
+      background: var(--sage-light);
+      border: 2px solid var(--sage);
+      color: var(--sage-dark);
+    }
+
+    #feedback-toast.warn {
+      background: var(--berry-light);
+      border: 2px solid var(--berry);
+      color: #7d221d;
+    }
+
+    #feedback-toast.info {
+      background: var(--gold-light);
+      border: 2px solid var(--gold);
+      color: #6b4700;
+    }
+
+    /* Bottom Dock: Sentence Inspector Ribbon & Conclusion Tray */
+    #bottom-dock {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+    }
+
+    #inspector-ribbon {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 860px;
+      background: linear-gradient(180deg, #fffdf7 0%, #f6ecd6 100%);
+      border: 2.5px solid var(--wood);
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 6px 20px rgba(47, 36, 25, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .inspector-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .inspector-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-bottom: 3px;
+      flex-wrap: wrap;
+    }
+
+    .plot-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--wood);
+      color: #fffaf0;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .butterfly-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--sage-light);
+      color: var(--sage-dark);
+      border: 1px solid var(--sage);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 11px;
+    }
+
+    #inspector-sentence {
+      margin: 0;
+      font-family: 'Spectral', serif;
+      font-size: clamp(15px, 2vw, 19px);
+      line-height: 1.3;
+      color: var(--ink);
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    #inspector-hint {
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .btn-snip {
+      pointer-events: auto;
+      cursor: pointer;
+      flex-shrink: 0;
+      min-height: 46px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 2px solid #7d2924;
+      background: linear-gradient(180deg, #d1584f 0%, #b43e36 100%);
+      color: #fffaf5;
+      font-family: 'Varela Round', sans-serif;
+      font-size: 15px;
+      box-shadow: 0 3px 0 #7d2924, 0 4px 10px rgba(47, 36, 25, 0.22);
+      transition: transform 0.1s ease, filter 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn-snip:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-snip:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #7d2924;
+    }
+
+    .btn-snip:disabled {
+      opacity: 0.45;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .btn-snip.sharp-mode {
+      border-color: #244a2e;
+      background: linear-gradient(180deg, #5c996b 0%, #3d754c 100%);
+      box-shadow: 0 3px 0 #244a2e, 0 4px 12px rgba(61, 117, 76, 0.35);
+    }
+
+    /* Concluding Sentence Tray */
+    #conclusion-tray {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 960px;
+      background: linear-gradient(180deg, #fffdf7 0%, #f4e8ce 100%);
+      border: 2.5px solid var(--sage-dark);
+      border-radius: 16px;
+      padding: 10px 14px 12px;
+      box-shadow: 0 8px 24px rgba(47, 36, 25, 0.28);
+    }
+
+    .conclusion-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .conclusion-title {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: clamp(15px, 1.9vw, 18px);
+      color: var(--sage-dark);
+    }
+
+    .conclusion-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .conclusion-card {
+      pointer-events: auto;
+      cursor: pointer;
+      text-align: left;
+      background: #fffcf4;
+      border: 2px solid #b59b75;
+      border-radius: 12px;
+      padding: 9px 12px;
+      min-height: 48px;
+      font-family: 'Spectral', serif;
+      font-size: clamp(13.5px, 1.55vw, 16px);
+      line-height: 1.3;
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(47, 36, 25, 0.1);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .conclusion-card:hover {
+      border-color: var(--sage);
+      background: #f5fbf4;
+      transform: translateY(-2px);
+    }
+
+    .conclusion-card.wrong {
+      border-color: var(--berry);
+      background: var(--berry-light);
+      animation: shake 0.32s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    /* Fullscreen Overlays (Title, Level Summary, Victory) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(47, 36, 25, 0.34);
+      backdrop-filter: blur(2px);
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .notebook-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fffdf7 0%, #f5ead1 100%);
+      border: 3px solid var(--wood);
+      border-radius: 20px;
+      padding: 22px 24px;
+      box-shadow: 0 14px 36px rgba(47, 36, 25, 0.35), inset 0 0 0 2px rgba(145, 98, 62, 0.16);
+      text-align: center;
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      background: var(--sage-light);
+      color: var(--sage-dark);
+      border: 1.5px solid var(--sage);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .game-title {
+      margin: 0 0 6px;
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.08;
+      color: var(--wood-dark);
+    }
+
+    .game-subtitle {
+      margin: 0 auto 14px;
+      font-family: 'Spectral', serif;
+      font-size: clamp(15px, 2vw, 18px);
+      line-height: 1.38;
+      color: var(--ink-soft);
+      max-width: 440px;
+    }
+
+    .how-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 14px 0 18px;
+      text-align: left;
+    }
+
+    .how-item {
+      background: rgba(255, 253, 247, 0.85);
+      border: 1.5px solid #d5c3a1;
+      border-radius: 12px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      line-height: 1.32;
+      color: var(--ink);
+    }
+
+    .how-item strong {
+      display: block;
+      font-family: 'Spectral', serif;
+      font-size: 14px;
+      color: var(--wood-dark);
+      margin-bottom: 2px;
+    }
+
+    .btn-primary {
+      pointer-events: auto;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 999px;
+      border: 2.5px solid var(--sage-dark);
+      background: linear-gradient(180deg, #5d946b 0%, #3d704a 100%);
+      color: #fffdf7;
+      font-family: 'Varela Round', sans-serif;
+      font-size: 17px;
+      box-shadow: 0 4px 0 var(--sage-dark), 0 6px 16px rgba(47, 36, 25, 0.24);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--sage-dark);
+    }
+
+    .btn-secondary {
+      pointer-events: auto;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 2px solid var(--wood);
+      background: #fbf5e6;
+      color: var(--wood-dark);
+      font-family: 'Varela Round', sans-serif;
+      font-size: 15px;
+    }
+
+    .best-score-line {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+
+    /* Summary Paragraph Box */
+    .summary-stars {
+      font-size: 28px;
+      letter-spacing: 6px;
+      margin: 4px 0 8px;
+      color: var(--gold);
+    }
+
+    .paragraph-preview {
+      text-align: left;
+      background: #fffdf7;
+      border: 1.5px solid #d5c3a1;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 12px 0;
+      font-family: 'Spectral', serif;
+      font-size: 15px;
+      line-height: 1.48;
+      color: var(--ink);
+    }
+
+    .paragraph-preview .hl-topic {
+      font-weight: 700;
+      color: var(--wood-dark);
+    }
+
+    .paragraph-preview .hl-conclusion {
+      font-weight: 700;
+      color: var(--sage-dark);
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .stat-chip {
+      background: var(--parchment-deep);
+      border: 1.5px solid #c9b48f;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    .stat-chip strong {
+      font-family: 'Spectral', serif;
+      font-size: 15px;
+      color: var(--wood-dark);
+    }
+
+    /* Compact Landscape Phone & Narrow Editor Responsive Tweaks */
+    @media (max-height: 500px), (max-width: 720px) {
+      #ui-root {
+        padding:
+          max(6px, env(safe-area-inset-top))
+          max(8px, env(safe-area-inset-right))
+          max(6px, env(safe-area-inset-bottom))
+          max(8px, env(safe-area-inset-left));
+      }
+      #hud-top {
+        gap: 4px;
+      }
+      .pill {
+        padding: 3px 9px;
+        font-size: 12.5px;
+      }
+      .btn-shears {
+        padding: 3px 10px;
+        min-height: 32px;
+        font-size: 12px;
+      }
+      .btn-icon {
+        width: 34px;
+        height: 34px;
+        font-size: 14px;
+      }
+      #topic-signpost {
+        padding: 4px 12px 6px;
+      }
+      .signpost-tag {
+        font-size: 10px;
+        margin-bottom: 2px;
+      }
+      #topic-text {
+        font-size: 14px;
+      }
+      #inspector-ribbon {
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      #inspector-sentence {
+        font-size: 14px;
+      }
+      #inspector-hint {
+        display: none;
+      }
+      .btn-snip {
+        min-height: 44px;
+        padding: 8px 13px;
+        font-size: 13.5px;
+      }
+      .conclusion-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .conclusion-card {
+        padding: 6px 8px;
+        font-size: 12.5px;
+      }
+      .modal-backdrop {
+        padding: 8px;
+      }
+      .notebook-card {
+        max-width: 660px;
+        padding: 12px 16px;
+      }
+      .title-eyebrow {
+        font-size: 10.5px;
+        padding: 2px 10px;
+        margin-bottom: 4px;
+      }
+      .game-title {
+        font-size: 28px;
+        margin-bottom: 4px;
+      }
+      .game-subtitle {
+        font-size: 13.5px;
+        margin-bottom: 8px;
+        max-width: 560px;
+      }
+      .how-grid {
+        gap: 6px;
+        margin: 8px 0 10px;
+      }
+      .how-item {
+        padding: 6px 8px;
+        font-size: 11.5px;
+      }
+      .how-item strong {
+        font-size: 12.5px;
+      }
+      .btn-primary {
+        min-height: 44px;
+        padding: 8px 22px;
+        font-size: 15px;
+      }
+      #feedback-toast {
+        top: 96px;
+        padding: 4px 12px;
+        font-size: 12px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .how-grid,
+      .conclusion-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD & Wooden Topic Signpost -->
+    <header id="hud-top" class="hidden">
+      <div class="hud-row">
+        <div class="hud-group">
+          <div class="pill" id="hud-level">Bed <strong>1 / 6</strong></div>
+          <div class="pill" id="hud-weeds">Weeds Left: <strong>2</strong></div>
+          <div class="pill" id="hud-score">Unity: <strong>0</strong></div>
+        </div>
+        <div class="hud-group">
+          <button type="button" class="btn-shears" id="btn-sharp-shears" title="Snip 2 off-topic weeds at once">
+            ✂ Sharp Shears (0/2)
+          </button>
+          <div class="pill" id="hud-timer">⏱ <strong>75s</strong></div>
+          <button type="button" class="btn-icon" id="btn-mute" aria-label="Toggle Sound" title="Toggle Sound">🔊</button>
+        </div>
+      </div>
+
+      <div id="topic-signpost">
+        <div class="signpost-tag" id="signpost-label">Topic Sentence · Grade 3</div>
+        <p id="topic-text">Loading garden bed...</p>
+      </div>
+    </header>
+
+    <!-- Floating Feedback Toast -->
+    <div id="feedback-toast" role="status" aria-live="polite"></div>
+
+    <!-- Bottom Interactive Dock -->
+    <footer id="bottom-dock" class="hidden">
+      <!-- Pruning Inspector Ribbon -->
+      <section id="inspector-ribbon" aria-label="Sentence Inspector">
+        <div class="inspector-body">
+          <div class="inspector-meta">
+            <span class="plot-badge" id="inspector-plot-badge">Plot 1</span>
+            <span id="inspector-status">Inspect a garden bloom to read its sentence.</span>
+            <span class="butterfly-tag hidden" id="inspector-butterfly-tag">🦋 Matches Topic</span>
+          </div>
+          <p id="inspector-sentence">Select any flower plot in the garden bed to read its sentence ribbon.</p>
+          <div id="inspector-hint">Tap a plot to inspect, then press Snip if it drifts off-topic.</div>
+        </div>
+        <button type="button" class="btn-snip" id="btn-snip" disabled>✂ Snip Weed</button>
+      </section>
+
+      <!-- Concluding Sentence Planting Tray -->
+      <section id="conclusion-tray" class="hidden" aria-label="Plant Concluding Sentence">
+        <div class="conclusion-header">
+          <div class="conclusion-title">🌻 All weeds pruned! Plant the concluding sentence that wraps up the main point:</div>
+        </div>
+        <div class="conclusion-grid" id="conclusion-options"></div>
+      </section>
+    </footer>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-modal" class="modal-backdrop">
+    <div class="notebook-card">
+      <div class="title-eyebrow">Editorial Gardener's Field Notebook</div>
+      <h1 class="game-title">Prose &amp; Pruning</h1>
+      <p class="game-subtitle">
+        Every flower bed is a paragraph. Read the wooden topic signpost, snip sneaky off-topic weed sentences, and plant a crisp conclusion!
+      </p>
+      <div class="how-grid">
+        <div class="how-item">
+          <strong>1. Inspect Blooms</strong>
+          Hover or tap any garden plot to read its sentence ribbon.
+        </div>
+        <div class="how-item">
+          <strong>2. Snip Off-Topic</strong>
+          Prune sentences that drift away from the topic before weeds overgrow!
+        </div>
+        <div class="how-item">
+          <strong>3. Plant Wrap-Up</strong>
+          Choose the concluding sentence that echoes the main point.
+        </div>
+      </div>
+      <button type="button" class="btn-primary" id="btn-start">✂ Start Pruning</button>
+      <div class="best-score-line" id="title-best-score"></div>
+    </div>
+  </div>
+
+  <!-- Level Summary / Garden Complete Modal -->
+  <div id="summary-modal" class="modal-backdrop hidden">
+    <div class="notebook-card">
+      <div class="title-eyebrow" id="summary-eyebrow">Paragraph Unified!</div>
+      <h2 class="game-title" style="font-size: clamp(26px, 4vw, 36px);" id="summary-title">Garden Bed Complete</h2>
+      <div class="summary-stars" id="summary-stars">★★★</div>
+      <div class="stats-row" id="summary-stats"></div>
+      <div class="paragraph-preview" id="summary-paragraph"></div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn-primary" id="btn-next-level">Next Garden Bed →</button>
+        <button type="button" class="btn-secondary hidden" id="btn-replay-all">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

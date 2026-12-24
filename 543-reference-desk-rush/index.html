@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Reference Desk Rush</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div id="desk-bg" aria-hidden="true"></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main Game UI Root -->
+  <div id="app-root">
+    <!-- Top Newsroom HUD (visible during playing) -->
+    <header id="hud-bar" class="hidden" aria-label="Newsroom Desk HUD">
+      <div class="hud-left">
+        <div class="hud-stat-pill score-pill">
+          <span class="hud-label">EDITORIAL PTS</span>
+          <span id="hud-score" class="hud-value mono">0</span>
+        </div>
+        <div class="hud-stat-pill progress-pill">
+          <span class="hud-label">FACT CHECK</span>
+          <span id="hud-progress" class="hud-value mono">1 / 8</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="deadline-box" class="deadline-box">
+          <div class="deadline-header">
+            <span class="hud-label">PRESS DEADLINE</span>
+            <span id="hud-timer" class="hud-timer mono">30.0s</span>
+          </div>
+          <div class="deadline-track">
+            <div id="deadline-fill" class="deadline-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="stress-box">
+          <div class="stress-header">
+            <span class="hud-label">REPORTER STRESS</span>
+            <span id="hud-stress-pct" class="hud-stress-pct mono">0%</span>
+          </div>
+          <div class="stress-track">
+            <div id="stress-fill" class="stress-fill"></div>
+          </div>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio" aria-label="Toggle Audio">🔊</button>
+      </div>
+    </header>
+
+    <!-- Reporter Query Banner -->
+    <section id="query-banner" class="hidden" aria-live="polite">
+      <div class="query-card">
+        <div class="query-badge-col">
+          <span class="press-tag">URGENT WIRE</span>
+          <span id="query-reporter" class="reporter-name">Maya, Copy Desk</span>
+        </div>
+        <div class="query-text-col">
+          <p id="query-prompt" class="query-prompt"></p>
+        </div>
+        <div class="query-tool-hint">
+          <span class="hint-label">FASTEST TOOL</span>
+          <span id="query-hint-chip" class="hint-chip">Use the right tab!</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Desk Workspace: Encyclopedia Spread + Sticky Margin Notes -->
+    <main id="desk-stage" class="hidden">
+      <div class="book-shell">
+        <!-- Color-Coded Quick-Jump Book Tabs -->
+        <nav class="book-tabs" aria-label="Encyclopedia Navigation Tools">
+          <button class="book-tab tab-toc" data-nav="toc" type="button">
+            <span class="tab-icon">📑</span>
+            <span class="tab-text">Contents</span>
+          </button>
+          <button class="book-tab tab-oceans" data-nav="page:14" type="button">
+            <span class="tab-icon">🌊</span>
+            <span class="tab-text">Oceans</span>
+          </button>
+          <button class="book-tab tab-volcanoes" data-nav="page:28" type="button">
+            <span class="tab-icon">🌋</span>
+            <span class="tab-text">Volcanoes</span>
+          </button>
+          <button class="book-tab tab-rainforest" data-nav="page:42" type="button">
+            <span class="tab-icon">🐸</span>
+            <span class="tab-text">Rainforest</span>
+          </button>
+          <button class="book-tab tab-space" data-nav="page:56" type="button">
+            <span class="tab-icon">🪐</span>
+            <span class="tab-text">Space</span>
+          </button>
+          <button class="book-tab tab-glossary" data-nav="glossary" type="button">
+            <span class="tab-icon">📖</span>
+            <span class="tab-text">Glossary</span>
+          </button>
+          <button class="book-tab tab-index" data-nav="index" type="button">
+            <span class="tab-icon">🔎</span>
+            <span class="tab-text">Index</span>
+          </button>
+        </nav>
+
+        <!-- Open Encyclopedia Book Pages -->
+        <div id="book-spread" class="book-spread">
+          <div class="book-spine" aria-hidden="true"></div>
+          <div id="page-left" class="book-page page-left"></div>
+          <div id="page-right" class="book-page page-right"></div>
+        </div>
+
+        <!-- Feedback Stamp Overlay (VERIFIED / INKED!) -->
+        <div id="stamp-overlay" class="stamp-overlay hidden" aria-hidden="true">
+          <div id="stamp-badge" class="stamp-badge">VERIFIED!</div>
+        </div>
+      </div>
+
+      <!-- Scribbled Sticky Margin Notes -->
+      <aside id="margin-notes" class="margin-notes" aria-label="Fact-Checker Margin Notes">
+        <div class="sticky-note sticky-yellow">
+          <div class="sticky-pin"></div>
+          <div class="sticky-title">DESK TIP</div>
+          <p id="sticky-clue-text" class="sticky-body">Check the Glossary for bold terms, or the Index for quick page lookups!</p>
+        </div>
+        <div class="sticky-note sticky-mint">
+          <div class="sticky-title">TOOL CHEAT SHEET</div>
+          <ul class="sticky-list">
+            <li><strong>Index</strong> → Page #s</li>
+            <li><strong>Glossary</strong> → Bold terms</li>
+            <li><strong>Captions</strong> → Photo details</li>
+            <li><strong>Diagrams</strong> → Labeled parts</li>
+            <li><strong>Sidebars</strong> → Did You Know</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Zoomable Diagram Modal -->
+    <div id="diagram-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-diagram-title">
+      <div class="modal-card diagram-modal-card">
+        <div class="modal-header">
+          <div>
+            <span class="modal-eyebrow">ZOOMED LABELED DIAGRAM</span>
+            <h2 id="modal-diagram-title" class="modal-title">Diagram</h2>
+          </div>
+          <button id="btn-close-modal" class="close-btn" type="button" aria-label="Close zoomed diagram">✕ Close</button>
+        </div>
+        <p class="modal-instruction">Click any labeled pin on the diagram to cite it as your fact-check answer.</p>
+        <div id="modal-diagram-body" class="modal-diagram-body"></div>
+      </div>
+    </div>
+
+    <!-- Title / Start Overlay -->
+    <div id="title-overlay" class="screen-overlay">
+      <div class="encyclopedia-cover">
+        <div class="cover-border">
+          <div class="cover-eyebrow">THE DAILY CHRONICLE • RESEARCH DESK EDITION</div>
+          <h1 class="cover-title">Reference Desk Rush</h1>
+          <p class="cover-subtitle">Fact-check breaking stories before the press deadline hits!</p>
+
+          <div class="cover-guide-grid">
+            <div class="guide-chip">
+              <span class="guide-icon">🔎</span>
+              <div><strong>Index</strong><br>Jump to exact page numbers</div>
+            </div>
+            <div class="guide-chip">
+              <span class="guide-icon">📖</span>
+              <div><strong>Glossary</strong><br>Define bolded key terms</div>
+            </div>
+            <div class="guide-chip">
+              <span class="guide-icon">🖼️</span>
+              <div><strong>Captions &amp; Sidebars</strong><br>Spot photo &amp; box facts</div>
+            </div>
+            <div class="guide-chip">
+              <span class="guide-icon">🔬</span>
+              <div><strong>Zoomable Diagrams</strong><br>Inspect labeled parts</div>
+            </div>
+          </div>
+
+          <div class="cover-actions">
+            <button id="btn-start" class="primary-cta" type="button">Start Shift</button>
+            <div id="title-best-score" class="best-score-badge hidden">Best Score: <span class="mono">0</span></div>
+          </div>
+          <p class="cover-footnote">Don't read every word linearly—jump straight to the right text feature before reporter stress spills ink on your desk!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shift Complete / Game Over Overlay -->
+    <div id="gameover-overlay" class="screen-overlay hidden">
+      <div class="summary-sheet">
+        <div id="gameover-stamp" class="summary-stamp">PRESS READY</div>
+        <h2 id="gameover-title" class="summary-title">Shift Complete!</h2>
+        <p id="gameover-subtitle" class="summary-subtitle">Your fact-checking saved the morning edition.</p>
+
+        <div class="summary-stats">
+          <div class="summary-stat">
+            <span class="stat-label">Editorial Points</span>
+            <span id="final-score" class="stat-num mono">0</span>
+          </div>
+          <div class="summary-stat">
+            <span class="stat-label">Accuracy</span>
+            <span id="final-accuracy" class="stat-num mono">100%</span>
+          </div>
+          <div class="summary-stat">
+            <span class="stat-label">Facts Verified</span>
+            <span id="final-verified" class="stat-num mono">8 / 8</span>
+          </div>
+          <div class="summary-stat">
+            <span class="stat-label">Best Score</span>
+            <span id="final-best" class="stat-num mono">0</span>
+          </div>
+        </div>
+
+        <button id="btn-play-again" class="primary-cta" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

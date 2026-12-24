@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Summary Condenser Press</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f7f0df;
+      --parchment-deep: #ede1c6;
+      --paper-card: #fcf8ee;
+      --ink-dark: #21242b;
+      --ink-muted: #4e535f;
+      --steel-dark: #2c333d;
+      --steel-mid: #475261;
+      --brass: #b88a3b;
+      --brass-light: #dfba6b;
+      --green-ok: #2d7a4f;
+      --green-bg: #e3f4ea;
+      --amber-warn: #c47a1c;
+      --amber-bg: #fdf1d9;
+      --crimson-bias: #b53a2d;
+      --crimson-bg: #fbe5e2;
+      --shadow-soft: 0 6px 20px rgba(24, 20, 14, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #27221c;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink-dark);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Overlay shell */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Title Screen Overlay */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(33, 28, 22, 0.35), rgba(22, 18, 14, 0.68));
+      pointer-events: auto;
+    }
+
+    .title-plaque {
+      width: min(620px, 94vw);
+      background: linear-gradient(180deg, var(--paper-card) 0%, var(--parchment) 100%);
+      border: 4px solid var(--steel-dark);
+      border-radius: 14px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), inset 0 0 0 3px var(--brass);
+      padding: 24px 28px;
+      text-align: center;
+      position: relative;
+    }
+
+    .title-kicker {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--brass);
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: clamp(28px, 4.4vw, 44px);
+      line-height: 1.08;
+      color: var(--ink-dark);
+      margin-bottom: 8px;
+    }
+
+    .title-subtitle {
+      font-size: clamp(14px, 1.9vw, 17px);
+      color: var(--ink-muted);
+      line-height: 1.4;
+      margin-bottom: 18px;
+    }
+
+    .title-rules {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .rule-chip {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1.5px solid #cbbda0;
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+
+    .rule-chip strong {
+      display: block;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--green-ok);
+      margin-bottom: 3px;
+    }
+
+    .rule-chip.warn strong {
+      color: var(--crimson-bias);
+    }
+
+    .rule-chip.amber strong {
+      color: var(--amber-warn);
+    }
+
+    .rule-chip span {
+      font-size: 13px;
+      line-height: 1.3;
+      color: var(--ink-dark);
+      display: block;
+    }
+
+    .press-btn {
+      pointer-events: auto;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 13px 30px;
+      min-height: 46px;
+      min-width: 190px;
+      border-radius: 9px;
+      border: 2.5px solid #1b4d31;
+      background: linear-gradient(180deg, #3a9663 0%, var(--green-ok) 100%);
+      color: #fffdf7;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #1b4d31, 0 8px 16px rgba(0, 0, 0, 0.25);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    }
+
+    .press-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .press-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #1b4d31, 0 3px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .press-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .press-btn.secondary {
+      border-color: var(--steel-dark);
+      background: linear-gradient(180deg, #5c687a 0%, var(--steel-dark) 100%);
+      box-shadow: 0 4px 0 #191e24, 0 6px 12px rgba(0, 0, 0, 0.22);
+    }
+
+    /* Top HUD Bar */
+    #hud-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(180deg, #333b47 0%, #242a33 100%);
+      color: #f8f2e4;
+      border: 2px solid var(--brass);
+      border-radius: 10px;
+      padding: 6px 12px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-soft);
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(223, 186, 107, 0.35);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .hud-pill .label {
+      color: var(--brass-light);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .ink-meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(223, 186, 107, 0.4);
+      border-radius: 7px;
+      padding: 4px 10px;
+    }
+
+    .ink-meter-wrap.draining {
+      border-color: #f06d5b;
+      box-shadow: 0 0 10px rgba(240, 109, 91, 0.45);
+      animation: inkPulse 0.7s infinite alternate;
+    }
+
+    @keyframes inkPulse {
+      from { background: rgba(181, 58, 45, 0.25); }
+      to { background: rgba(181, 58, 45, 0.55); }
+    }
+
+    .ink-icon {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+    }
+
+    .ink-bar-track {
+      width: 110px;
+      height: 12px;
+      background: #171a20;
+      border-radius: 6px;
+      border: 1px solid #6b7688;
+      overflow: hidden;
+    }
+
+    .ink-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #2b4c7e 0%, #4b7bc0 100%);
+      transition: width 0.12s linear, background 0.2s ease;
+    }
+
+    .ink-bar-fill.low {
+      background: linear-gradient(90deg, #b53a2d 0%, #e06d44 100%);
+    }
+
+    .ink-pct {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1.5px solid var(--brass);
+      background: #3d4654;
+      color: #f8f2e4;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .icon-btn:hover {
+      background: #4e596b;
+    }
+
+    /* Main 2-Column Editorial Desk */
+    #desk-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(290px, 0.92fr) minmax(420px, 1.38fr);
+      gap: 12px;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Left Column: Passage Panel */
+    #passage-panel {
+      pointer-events: auto;
+      background: linear-gradient(180deg, var(--paper-card) 0%, var(--parchment) 100%);
+      border: 3px solid var(--steel-dark);
+      border-radius: 11px;
+      box-shadow: var(--shadow-soft), inset 0 0 0 2px rgba(184, 138, 59, 0.35);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px double var(--ink-dark);
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    #passage-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: clamp(19px, 2.2vw, 25px);
+      line-height: 1.15;
+      color: var(--ink-dark);
+      margin-bottom: 10px;
+    }
+
+    #passage-body {
+      font-size: clamp(14.5px, 1.55vw, 17px);
+      line-height: 1.55;
+      color: #24272f;
+      flex: 1;
+    }
+
+    .editorial-checklist {
+      margin-top: 12px;
+      padding-top: 9px;
+      border-top: 1.5px dashed #b9a98b;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .check-tag {
+      background: #e9dec4;
+      border: 1px solid #c6b693;
+      border-radius: 5px;
+      padding: 3px 7px;
+      color: var(--ink-dark);
+    }
+
+    /* Right Column: Condenser Machine + Slots + Clauses */
+    #condenser-col {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 0;
+    }
+
+    /* Gauge & Balance Fulcrum Card */
+    #gauge-panel {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #2d3540 0%, #222831 100%);
+      border: 2.5px solid var(--brass);
+      border-radius: 11px;
+      padding: 9px 14px;
+      color: #f8f2e4;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      grid-template-columns: 205px 1fr;
+      gap: 12px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    #dial-svg-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #dial-svg {
+      width: 196px;
+      height: 104px;
+      overflow: visible;
+    }
+
+    .gauge-readout {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .gauge-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #gauge-status-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #485363;
+      color: #fff;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    #gauge-status-badge.green {
+      background: var(--green-ok);
+      box-shadow: 0 0 12px rgba(58, 170, 106, 0.55);
+    }
+
+    #gauge-status-badge.amber {
+      background: var(--amber-warn);
+    }
+
+    #gauge-status-badge.bias {
+      background: var(--crimson-bias);
+    }
+
+    #word-count-pill {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--brass-light);
+      white-space: nowrap;
+    }
+
+    #gauge-hint {
+      font-size: 14px;
+      line-height: 1.32;
+      color: #e9e3d3;
+    }
+
+    .mini-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mini-bar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mini-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: #cbd2dd;
+      text-transform: uppercase;
+    }
+
+    .mini-bar-track {
+      height: 8px;
+      background: #14181f;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid #485366;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 4px;
+      transition: width 0.22s ease, background 0.22s ease;
+    }
+
+    /* 3-Slot Summary Gauge */
+    #slots-panel {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #f3ead5 0%, #e7d9bc 100%);
+      border: 2.5px solid var(--steel-dark);
+      border-radius: 11px;
+      padding: 9px 12px;
+      box-shadow: var(--shadow-soft);
+      flex-shrink: 0;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--steel-dark);
+    }
+
+    #slots-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .summary-slot {
+      min-height: 76px;
+      background: rgba(255, 252, 244, 0.72);
+      border: 2px dashed #9d8f74;
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: all 0.16s ease;
+      text-align: left;
+      font-family: 'Spectral', Georgia, serif;
+      cursor: default;
+    }
+
+    .summary-slot.filled {
+      cursor: pointer;
+      border-style: solid;
+      background: #fffdf7;
+      border-color: var(--steel-mid);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .summary-slot.filled.core {
+      border-color: var(--green-ok);
+      background: var(--green-bg);
+    }
+
+    .summary-slot.filled.opinion {
+      border-color: var(--crimson-bias);
+      background: var(--crimson-bg);
+    }
+
+    .summary-slot.filled.trivia {
+      border-color: var(--amber-warn);
+      background: var(--amber-bg);
+    }
+
+    .slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: var(--ink-muted);
+      margin-bottom: 3px;
+    }
+
+    .slot-badge {
+      font-size: 9.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .slot-badge.core { background: var(--green-ok); color: #fff; }
+    .slot-badge.opinion { background: var(--crimson-bias); color: #fff; }
+    .slot-badge.trivia { background: var(--amber-warn); color: #fff; }
+
+    .slot-text {
+      font-size: 13px;
+      line-height: 1.28;
+      color: var(--ink-dark);
+      overflow-wrap: break-word;
+    }
+
+    .slot-placeholder {
+      font-size: 12.5px;
+      color: #827763;
+      font-style: italic;
+      margin: auto 0;
+    }
+
+    /* Candidate Clauses Tray */
+    #clauses-panel {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(252, 248, 238, 0.96) 0%, rgba(238, 226, 200, 0.96) 100%);
+      border: 2.5px solid var(--steel-dark);
+      border-radius: 11px;
+      padding: 9px 12px;
+      box-shadow: var(--shadow-soft);
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    #clauses-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      align-content: start;
+    }
+
+    .clause-card {
+      pointer-events: auto;
+      min-height: 48px;
+      background: #fffdf7;
+      border: 2px solid #8a7f6b;
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      text-align: left;
+      cursor: pointer;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink-dark);
+      box-shadow: 0 2px 0 #8a7f6b;
+      transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+    }
+
+    .clause-card:hover:not(:disabled) {
+      border-color: var(--steel-dark);
+      background: #ffffff;
+    }
+
+    .clause-card:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .clause-card.selected {
+      background: #e2ebe5;
+      border-color: var(--green-ok);
+      box-shadow: inset 0 0 0 1px var(--green-ok);
+      opacity: 0.78;
+    }
+
+    .clause-card.selected.opinion {
+      background: var(--crimson-bg);
+      border-color: var(--crimson-bias);
+      box-shadow: inset 0 0 0 1px var(--crimson-bias);
+    }
+
+    .clause-card.selected.trivia {
+      background: var(--amber-bg);
+      border-color: var(--amber-warn);
+      box-shadow: inset 0 0 0 1px var(--amber-warn);
+    }
+
+    .clause-num {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      background: var(--steel-dark);
+      color: #f8f2e4;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .clause-text {
+      font-size: clamp(13px, 1.3vw, 14.5px);
+      line-height: 1.28;
+      overflow-wrap: break-word;
+    }
+
+    /* Floating Ink Smudges Layer */
+    #smudge-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 22;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .ink-smudge-node {
+      position: absolute;
+      width: 108px;
+      height: 108px;
+      pointer-events: auto;
+      cursor: grab;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s ease, opacity 0.22s ease;
+      filter: drop-shadow(0 6px 10px rgba(10, 14, 24, 0.4));
+    }
+
+    .ink-smudge-node img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .ink-smudge-tag {
+      position: absolute;
+      bottom: 6px;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(24, 29, 39, 0.86);
+      color: #f6e7c1;
+      border: 1px solid var(--brass-light);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* Modals (Lock-In Banner, Out of Ink, Help, Victory) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(22, 18, 14, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      background: linear-gradient(180deg, var(--paper-card) 0%, var(--parchment) 100%);
+      border: 3.5px solid var(--steel-dark);
+      border-radius: 13px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), inset 0 0 0 2px var(--brass);
+      padding: 22px 24px;
+      text-align: center;
+    }
+
+    .modal-stamp {
+      display: inline-block;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 6px;
+      border: 2px solid var(--green-ok);
+      color: var(--green-ok);
+      background: var(--green-bg);
+      margin-bottom: 10px;
+    }
+
+    .modal-stamp.warn {
+      border-color: var(--crimson-bias);
+      color: var(--crimson-bias);
+      background: var(--crimson-bg);
+    }
+
+    .modal-title {
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .condensed-preview {
+      text-align: left;
+      background: #ffffff;
+      border: 1.5px solid #c7b899;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 12px 0 16px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink-dark);
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 12px 0 18px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      background: #fffdf7;
+      border: 1.5px solid #c5b493;
+      border-radius: 8px;
+      padding: 8px 14px;
+      min-width: 112px;
+    }
+
+    .stat-box .v {
+      font-family: 'Space Mono', monospace;
+      font-size: 20px;
+      color: var(--green-ok);
+      display: block;
+    }
+
+    .stat-box .k {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    /* Compact Landscape Phone & Editor Pane Reflow */
+    @media (max-width: 920px), (max-height: 540px) {
+      #ui-root {
+        padding: 6px 8px;
+      }
+      #hud-bar {
+        padding: 4px 8px;
+        margin-bottom: 6px;
+        gap: 6px;
+      }
+      .hud-pill {
+        padding: 3px 7px;
+        font-size: 11.5px;
+      }
+      .ink-bar-track {
+        width: 72px;
+      }
+      #desk-grid {
+        grid-template-columns: minmax(220px, 0.84fr) minmax(300px, 1.36fr);
+        gap: 7px;
+      }
+      #passage-panel {
+        padding: 9px 11px;
+      }
+      #passage-title {
+        font-size: 16px;
+        margin-bottom: 5px;
+      }
+      #passage-body {
+        font-size: 13.5px;
+        line-height: 1.4;
+      }
+      .editorial-checklist {
+        margin-top: 6px;
+        padding-top: 6px;
+        font-size: 10px;
+      }
+      #condenser-col {
+        gap: 6px;
+      }
+      #gauge-panel {
+        grid-template-columns: 148px 1fr;
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      #dial-svg {
+        width: 142px;
+        height: 76px;
+      }
+      #gauge-hint {
+        font-size: 12px;
+      }
+      #slots-panel, #clauses-panel {
+        padding: 6px 8px;
+      }
+      .summary-slot {
+        min-height: 56px;
+        padding: 5px 7px;
+      }
+      .slot-text {
+        font-size: 11.5px;
+      }
+      .clause-card {
+        min-height: 44px;
+        padding: 5px 7px;
+      }
+      .clause-text {
+        font-size: 12px;
+      }
+      .title-rules {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .title-plaque {
+        padding: 16px 18px;
+      }
+    }
+
+    @media (max-height: 440px) {
+      #hud-bar {
+        padding: 3px 8px;
+        margin-bottom: 4px;
+      }
+      #gauge-panel {
+        grid-template-columns: 118px 1fr;
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      #dial-svg {
+        width: 112px;
+        height: 60px;
+      }
+      .gauge-readout {
+        gap: 3px;
+      }
+      #gauge-hint {
+        font-size: 11px;
+      }
+      .section-header {
+        font-size: 10px;
+        margin-bottom: 4px;
+        gap: 6px;
+      }
+      #clauses-tip {
+        display: none;
+      }
+      #slots-panel {
+        padding: 4px 8px;
+      }
+      .summary-slot {
+        min-height: 44px;
+        padding: 4px 6px;
+      }
+      .slot-placeholder {
+        font-size: 11px;
+      }
+      #clauses-panel {
+        padding: 4px 8px;
+      }
+      #clauses-grid {
+        gap: 5px;
+      }
+      .clause-card {
+        min-height: 40px;
+        padding: 4px 6px;
+      }
+      .clause-text {
+        font-size: 11.5px;
+        line-height: 1.22;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-screen">
+    <div class="title-plaque">
+      <div class="title-kicker">Editorial Press Workshop • Grades 3–5</div>
+      <h1 class="title-heading">Summary Condenser Press</h1>
+      <p class="title-subtitle">
+        Compress full-page stories into crisp 3-sentence objective summaries. Balance <strong>Completeness</strong> and <strong>Conciseness</strong> to lock the steel gears!
+      </p>
+      <div class="title-rules">
+        <div class="rule-chip">
+          <strong>3 Key Points</strong>
+          <span>Pick Who/Wanted, But, and So/Then to hit the green zone.</span>
+        </div>
+        <div class="rule-chip warn">
+          <strong>No Opinions</strong>
+          <span>Biased clauses flag the dial and slowly drain your Editorial Ink.</span>
+        </div>
+        <div class="rule-chip amber">
+          <strong>Trim &amp; Flick</strong>
+          <span>Skip minor trivia, and flick away drifting ink smudges!</span>
+        </div>
+      </div>
+      <button id="start-btn" class="press-btn" disabled>Loading Press...</button>
+    </div>
+  </div>
+
+  <!-- Main Gameplay UI -->
+  <div id="ui-root" class="hidden">
+    <header id="hud-bar">
+      <div class="hud-group">
+        <div class="hud-pill"><span class="label">Edition</span> <span id="hud-edition">1 / 6</span></div>
+        <div class="hud-pill"><span class="label">Score</span> <span id="hud-score">0</span></div>
+        <div class="hud-pill"><span class="label">Smudges</span> <span id="hud-smudges">0</span></div>
+      </div>
+      <div class="hud-group">
+        <div id="ink-meter-wrap" class="ink-meter-wrap" title="Editorial Ink Supply">
+          <img class="ink-icon" src="assets/sprites/ink_bottle.png" alt="Ink">
+          <div class="ink-bar-track"><div id="ink-bar-fill" class="ink-bar-fill"></div></div>
+          <span id="ink-pct" class="ink-pct">100%</span>
+        </div>
+        <button id="help-btn" class="icon-btn" title="Editorial Guide">? Guide</button>
+        <button id="mute-btn" class="icon-btn" title="Toggle Audio">SFX ON</button>
+      </div>
+    </header>
+
+    <main id="desk-grid">
+      <!-- Passage Panel -->
+      <section id="passage-panel" aria-label="Full Page Passage">
+        <div class="masthead">
+          <span>The Daily Digest</span>
+          <span id="passage-edition-tag">Edition No. 1</span>
+        </div>
+        <h2 id="passage-title">Loading...</h2>
+        <div id="passage-body"></div>
+        <div class="editorial-checklist">
+          <span>OBJECTIVE SUMMARY:</span>
+          <span class="check-tag">Who &amp; Wanted</span>
+          <span class="check-tag">But (Problem)</span>
+          <span class="check-tag">So / Then (Ending)</span>
+        </div>
+      </section>
+
+      <!-- Condenser Gauge & Clause Selection -->
+      <section id="condenser-col">
+        <!-- Balance Scale Fulcrum & Precision Dial -->
+        <div id="gauge-panel">
+          <div id="dial-svg-wrap">
+            <svg id="dial-svg" viewBox="0 0 210 118" aria-label="Objective Summary Precision Dial">
+              <!-- Semicircular dial backdrop -->
+              <path d="M 20 84 A 85 85 0 0 1 190 84" fill="none" stroke="#151920" stroke-width="18" stroke-linecap="round" />
+              <!-- Left Amber Zone (Incomplete) -->
+              <path d="M 20 84 A 85 85 0 0 1 73 20" fill="none" stroke="#c47a1c" stroke-width="13" stroke-linecap="butt" />
+              <!-- Center Green Zone (Objective & Complete) -->
+              <path d="M 75 19 A 85 85 0 0 1 135 19" fill="none" stroke="#37a365" stroke-width="14" stroke-linecap="butt" />
+              <!-- Right Amber/Red Zone (Wordy / Biased) -->
+              <path d="M 137 20 A 85 85 0 0 1 190 84" fill="none" stroke="#c47a1c" stroke-width="13" stroke-linecap="butt" />
+              <!-- Bias red tip -->
+              <path d="M 171 44 A 85 85 0 0 1 190 84" fill="none" stroke="#c94435" stroke-width="13" stroke-linecap="butt" />
+              <!-- Zone Labels -->
+              <text x="10" y="112" fill="#e0b56d" font-family="Space Mono, monospace" font-size="8.5" font-weight="700">COMPLETE</text>
+              <text x="105" y="10" text-anchor="middle" fill="#6de09d" font-family="Space Mono, monospace" font-size="8.5" font-weight="700">OBJECTIVE</text>
+              <text x="200" y="112" text-anchor="end" fill="#e0b56d" font-family="Space Mono, monospace" font-size="8.5" font-weight="700">CONCISE</text>
+
+              <!-- Balance Scale Fulcrum Beam -->
+              <g id="fulcrum-beam" transform="rotate(0 105 84)">
+                <line x1="65" y1="84" x2="145" y2="84" stroke="#dfba6b" stroke-width="4" stroke-linecap="round" />
+                <circle cx="65" cy="84" r="4.5" fill="#b88a3b" stroke="#1b1f26" stroke-width="1.5" />
+                <circle cx="145" cy="84" r="4.5" fill="#b88a3b" stroke="#1b1f26" stroke-width="1.5" />
+              </g>
+              <!-- Fulcrum Base Triangle -->
+              <polygon points="97,98 113,98 105,84" fill="#b88a3b" stroke="#1b1f26" stroke-width="1.5" />
+
+              <!-- Precision Needle -->
+              <g id="dial-needle" transform="rotate(-52 105 84)">
+                <polygon points="102,84 108,84 105,18" fill="#fff5d6" stroke="#1b1f26" stroke-width="1.2" />
+                <circle cx="105" cy="84" r="7" fill="#dfba6b" stroke="#1b1f26" stroke-width="2" />
+              </g>
+            </svg>
+          </div>
+
+          <div class="gauge-readout">
+            <div class="gauge-status-row">
+              <span id="gauge-status-badge">Ready to Condense</span>
+              <span id="word-count-pill">0 / 38 words</span>
+            </div>
+            <div id="gauge-hint">Select 3 objective key points (Who/Wanted, But, So/Then).</div>
+            <div class="mini-bars">
+              <div class="mini-bar-item">
+                <div class="mini-bar-label"><span>Completeness</span><span id="completeness-pct">0%</span></div>
+                <div class="mini-bar-track"><div id="completeness-fill" class="mini-bar-fill" style="background:#37a365"></div></div>
+              </div>
+              <div class="mini-bar-item">
+                <div class="mini-bar-label"><span>Conciseness</span><span id="conciseness-pct">100%</span></div>
+                <div class="mini-bar-track"><div id="conciseness-fill" class="mini-bar-fill" style="background:#4b89dc"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-Slot Summary Gauge -->
+        <div id="slots-panel">
+          <div class="section-header">
+            <span>3-Slot Summary Gauge (Click a slot to remove)</span>
+            <span id="slots-count">0 / 3 SLOTS</span>
+          </div>
+          <div id="slots-row"></div>
+        </div>
+
+        <!-- Candidate Clauses Tray -->
+        <div id="clauses-panel">
+          <div class="section-header">
+            <span>Candidate Clauses (Tap or press 1–7 to toggle)</span>
+            <span id="clauses-tip">Avoid opinions &amp; minor trivia</span>
+          </div>
+          <div id="clauses-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating Ink Smudges Layer -->
+  <div id="smudge-layer"></div>
+
+  <!-- Lock-In / Edition Complete Modal -->
+  <div id="lock-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-stamp">GEARS LOCKED • OBJECTIVE &amp; COMPLETE</div>
+      <h2 id="lock-modal-title" class="modal-title">Edition Condensed!</h2>
+      <div id="lock-summary-text" class="condensed-preview"></div>
+      <div class="stat-row">
+        <div class="stat-box"><span id="lock-bonus" class="v">+150</span><span class="k">Press Bonus</span></div>
+        <div class="stat-box"><span id="lock-words" class="v">32</span><span class="k">Final Words</span></div>
+      </div>
+      <button id="next-edition-btn" class="press-btn">Next Edition</button>
+    </div>
+  </div>
+
+  <!-- Out of Ink Modal -->
+  <div id="ink-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-stamp warn">INK RESERVOIR EMPTY</div>
+      <h2 class="modal-title">Out of Ink — Try Again</h2>
+      <p class="title-subtitle">
+        Biased opinion clauses drained your Editorial Ink! Remove personal opinions quickly and flick drifting smudges to keep the reservoir full.
+      </p>
+      <button id="retry-edition-btn" class="press-btn">Refill Ink &amp; Retry</button>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-stamp">EDITOR'S FIELD GUIDE</div>
+      <h2 class="modal-title">How to Write an Objective Summary</h2>
+      <div class="condensed-preview">
+        <p style="margin-bottom:8px;"><strong>1. Cover the 3 Core Beats:</strong> Pick the clauses that tell <em>Who &amp; Wanted</em>, <em>But (the problem)</em>, and <em>So / Then (how it ended)</em>.</p>
+        <p style="margin-bottom:8px;"><strong>2. Reject Opinions:</strong> Watch out for judgment words like <em>"totally unfair"</em>, <em>"best ever"</em>, or <em>"silly"</em>. Opinions drain your Editorial Ink!</p>
+        <p style="margin-bottom:8px;"><strong>3. Skip Minor Trivia:</strong> Tiny background details waste space and keep the needle out of the green zone.</p>
+        <p><strong>4. Flick Ink Smudges:</strong> Tap or swipe drifting ink blots to clean the press and earn bonus ink and points.</p>
+      </div>
+      <button id="close-help-btn" class="press-btn secondary">Back to Press</button>
+    </div>
+  </div>
+
+  <!-- Shift Complete / Victory Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-stamp">SHIFT COMPLETE • ALL 6 EDITIONS PRINTED</div>
+      <h2 id="victory-rank" class="modal-title">Master Digest Editor!</h2>
+      <p class="title-subtitle">Every passage was condensed into a crisp, objective 3-sentence summary without bias or clutter.</p>
+      <div class="stat-row">
+        <div class="stat-box"><span id="vic-score" class="v">0</span><span class="k">Total Score</span></div>
+        <div class="stat-box"><span id="vic-smudges" class="v">0</span><span class="k">Smudges Flicked</span></div>
+        <div class="stat-box"><span id="vic-ink" class="v">100%</span><span class="k">Avg Ink Left</span></div>
+      </div>
+      <button id="play-again-btn" class="press-btn">Start New Shift</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
