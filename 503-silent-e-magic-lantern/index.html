@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Silent-E Magic Lantern</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #131626;
+      font-family: 'VarelaRound', sans-serif;
+      color: #f6ecd7;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+    #hud-top.visible {
+      display: flex;
+    }
+
+    .hud-plate {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(24, 28, 48, 0.92), rgba(16, 19, 34, 0.94));
+      border: 2px solid #c99846;
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 224, 150, 0.25);
+      padding: 8px 14px;
+    }
+
+    #hud-stage-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-width: min(460px, 58vw);
+      margin-left: 44px; /* Keep clear of top-left host Play menu on phones */
+    }
+
+    #hud-stage-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #hud-stage-title {
+      font-family: 'Spectral', serif;
+      font-size: clamp(16px, 2vw, 22px);
+      color: #ffd983;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+      letter-spacing: 0.3px;
+    }
+
+    #hud-progress-pill {
+      font-size: 13px;
+      background: rgba(255, 190, 70, 0.18);
+      border: 1px solid rgba(255, 200, 96, 0.55);
+      color: #ffe8b0;
+      border-radius: 999px;
+      padding: 2px 10px;
+      white-space: nowrap;
+    }
+
+    #hud-goal-text {
+      font-size: clamp(13px, 1.4vw, 15px);
+      color: #dbe4ff;
+      line-height: 1.25;
+    }
+
+    #hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 2px solid #c99846;
+      background: linear-gradient(180deg, #2b3152, #1b2038);
+      color: #ffebc0;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .hud-btn:hover {
+      border-color: #ffcf6e;
+      background: linear-gradient(180deg, #373f69, #242a48);
+    }
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Bottom HUD: Brass Bird Clue + Controls hint */
+    #hud-bottom {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    #hud-bottom.visible {
+      display: flex;
+    }
+
+    #bird-clue-banner {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: min(740px, 92vw);
+      background: linear-gradient(180deg, rgba(28, 33, 58, 0.94), rgba(18, 21, 38, 0.96));
+      border: 2px solid #e0aa4e;
+      border-radius: 16px;
+      padding: 9px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 18px rgba(255, 185, 65, 0.2);
+      cursor: pointer;
+    }
+
+    #bird-clue-badge {
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #f7c35c, #c57f24);
+      color: #1c150c;
+      font-family: 'Spectral', serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+    }
+
+    #bird-clue-text {
+      font-size: clamp(13px, 1.5vw, 16px);
+      color: #fff6e0;
+      line-height: 1.3;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    }
+
+    #controls-hint {
+      font-size: 12px;
+      color: #b7c4e6;
+      background: rgba(14, 17, 30, 0.75);
+      border: 1px solid rgba(180, 150, 95, 0.35);
+      border-radius: 999px;
+      padding: 3px 12px;
+      text-align: center;
+    }
+
+    /* Fullscreen Modal Overlays (Title & Stage Clear / Victory) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(22, 26, 48, 0.55) 0%, rgba(10, 12, 24, 0.82) 100%);
+      pointer-events: auto;
+    }
+    .modal-overlay.visible {
+      display: flex;
+    }
+
+    .storybook-card {
+      width: min(560px, 94vw);
+      background: linear-gradient(180deg, rgba(28, 33, 58, 0.96), rgba(16, 19, 36, 0.98));
+      border: 3px solid #d9a44a;
+      border-radius: 22px;
+      padding: clamp(20px, 4vw, 32px);
+      text-align: center;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75), 0 0 40px rgba(255, 184, 64, 0.22), inset 0 1px 0 rgba(255, 232, 168, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .title-eyebrow {
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #f3c46b;
+    }
+
+    .storybook-title {
+      font-family: 'Spectral', serif;
+      font-size: clamp(32px, 5.2vw, 48px);
+      line-height: 1.08;
+      color: #ffe39e;
+      text-shadow: 0 3px 12px rgba(255, 170, 40, 0.45), 0 2px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .storybook-subtitle {
+      font-size: clamp(14px, 1.8vw, 17px);
+      line-height: 1.45;
+      color: #dce4fb;
+      max-width: 460px;
+    }
+
+    .phonics-demo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: rgba(14, 17, 32, 0.75);
+      border: 1px solid rgba(224, 170, 78, 0.5);
+      border-radius: 14px;
+      padding: 10px 18px;
+      font-size: clamp(16px, 2.2vw, 21px);
+      color: #fff2d2;
+    }
+
+    .demo-vowel {
+      color: #ffca57;
+      font-weight: 700;
+    }
+
+    .demo-e {
+      display: inline-block;
+      background: linear-gradient(135deg, #ffd46b, #e08b22);
+      color: #1f1407;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 7px;
+      box-shadow: 0 0 12px rgba(255, 190, 65, 0.7);
+    }
+
+    .primary-cta {
+      margin-top: 4px;
+      min-width: 210px;
+      min-height: 52px;
+      padding: 12px 28px;
+      border-radius: 14px;
+      border: 2px solid #ffe094;
+      background: linear-gradient(180deg, #f5b947, #c87b1e);
+      color: #1b1206;
+      font-family: 'Spectral', serif;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(240, 165, 45, 0.45), inset 0 1px 0 rgba(255, 250, 220, 0.65);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .primary-cta:hover {
+      filter: brightness(1.08);
+    }
+    .primary-cta:active {
+      transform: scale(0.96);
+    }
+    .primary-cta:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .title-hint {
+      font-size: 13px;
+      color: #aebce0;
+    }
+
+    /* Compact adjustments for short mobile landscape */
+    @media (max-height: 460px) {
+      #ui-root {
+        padding: 6px 10px;
+      }
+      .hud-plate {
+        padding: 5px 10px;
+      }
+      #hud-goal-text {
+        display: none;
+      }
+      #controls-hint {
+        display: none;
+      }
+      #bird-clue-banner {
+        padding: 6px 12px;
+      }
+      .storybook-card {
+        padding: 14px 20px;
+        gap: 8px;
+      }
+      .storybook-title {
+        font-size: 28px;
+      }
+      .storybook-subtitle {
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <div id="hud-top">
+      <div id="hud-stage-box" class="hud-plate">
+        <div id="hud-stage-row">
+          <span id="hud-stage-title">Stage 1: The Breezy Attic</span>
+          <span id="hud-progress-pill">0 / 2 Solved</span>
+        </div>
+        <div id="hud-goal-text">Slide the glowing "e" crystal onto a word rail to transform short vowels into long vowels!</div>
+      </div>
+      <div id="hud-actions">
+        <button id="btn-clue" class="hud-btn" type="button" title="Ask Brass Bird for a phonetic clue">
+          <span>Clue</span>
+        </button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle workshop sound">
+          <span id="mute-label">Sound: On</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="hud-bottom">
+      <div id="bird-clue-banner" role="button" tabindex="0" title="Tap for a phonetic hint">
+        <span id="bird-clue-badge">Brass Bird</span>
+        <span id="bird-clue-text">Chirp! Walk or tap a word rail to slide the glowing "e" crystal!</span>
+      </div>
+      <div id="controls-hint">Move: WASD / Arrows or Tap Floor • Slide Crystal: Space / E or Click Rail • Clue: H</div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="modal-overlay visible">
+    <div class="storybook-card">
+      <div class="title-eyebrow">Twilight Lantern Workshop</div>
+      <h1 class="storybook-title">Silent-E Magic Lantern</h1>
+      <p class="storybook-subtitle">
+        Snap the glowing <strong>e</strong> crystal onto word rails to send a warm amber beam back to the middle vowel—or pull it off to revert to the short-vowel form!
+      </p>
+      <div class="phonics-demo">
+        <span>k<span class="demo-vowel">i</span>t</span>
+        <span>→</span>
+        <span>k<span class="demo-vowel">i</span>t<span class="demo-e">e</span></span>
+        <span style="opacity:0.45">|</span>
+        <span>c<span class="demo-vowel">a</span>p</span>
+        <span>→</span>
+        <span>c<span class="demo-vowel">a</span>p<span class="demo-e">e</span></span>
+      </div>
+      <button id="btn-start" class="primary-cta" type="button">Enter Workshop</button>
+      <div id="title-controls-note" class="title-hint">WASD / Arrows + Space, or Click / Tap directly on rails</div>
+    </div>
+  </div>
+
+  <!-- Stage Clear / Victory Overlay -->
+  <div id="stage-overlay" class="modal-overlay">
+    <div class="storybook-card">
+      <div id="stage-eyebrow" class="title-eyebrow">Workshop Lanterns Lit!</div>
+      <h2 id="stage-heading" class="storybook-title">Stage Complete</h2>
+      <p id="stage-summary" class="storybook-subtitle">
+        Every word circuit is glowing brightly in the twilight workshop!
+      </p>
+      <button id="btn-next-stage" class="primary-cta" type="button">Next Workshop</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

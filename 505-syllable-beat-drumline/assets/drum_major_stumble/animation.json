@@ -1,0 +1,82 @@
+{
+  "anims": [
+    {
+      "key": "drum_major_stumble",
+      "type": "frame",
+      "frameRate": 23,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "drum_major_stumble__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f010",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f011",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f012",
+          "frame": "__BASE"
+        },
+        {
+          "key": "drum_major_stumble__f013",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    128,
+    256
+  ],
+  "contentBox": [
+    5,
+    113,
+    123,
+    252
+  ],
+  "origin": [
+    0.5,
+    0.9844
+  ]
+}

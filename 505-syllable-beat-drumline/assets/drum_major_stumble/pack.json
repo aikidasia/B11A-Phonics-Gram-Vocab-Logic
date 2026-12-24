@@ -1,0 +1,81 @@
+{
+  "drum_major_stumble": {
+    "files": [
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f000",
+        "url": "assets/drum_major_stumble/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f001",
+        "url": "assets/drum_major_stumble/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f002",
+        "url": "assets/drum_major_stumble/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f003",
+        "url": "assets/drum_major_stumble/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f004",
+        "url": "assets/drum_major_stumble/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f005",
+        "url": "assets/drum_major_stumble/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f006",
+        "url": "assets/drum_major_stumble/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f007",
+        "url": "assets/drum_major_stumble/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f008",
+        "url": "assets/drum_major_stumble/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f009",
+        "url": "assets/drum_major_stumble/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f010",
+        "url": "assets/drum_major_stumble/frame_010.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f011",
+        "url": "assets/drum_major_stumble/frame_011.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f012",
+        "url": "assets/drum_major_stumble/frame_012.png"
+      },
+      {
+        "type": "image",
+        "key": "drum_major_stumble__f013",
+        "url": "assets/drum_major_stumble/frame_013.png"
+      },
+      {
+        "type": "animation",
+        "key": "drum_major_stumble__anims",
+        "url": "assets/drum_major_stumble/animation.json"
+      }
+    ]
+  }
+}

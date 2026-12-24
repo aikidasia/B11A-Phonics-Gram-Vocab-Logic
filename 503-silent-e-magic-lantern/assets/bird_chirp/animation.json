@@ -1,0 +1,74 @@
+{
+  "anims": [
+    {
+      "key": "bird_chirp",
+      "type": "frame",
+      "frameRate": 24,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "bird_chirp__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bird_chirp__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bird_chirp__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bird_chirp__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bird_chirp__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bird_chirp__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bird_chirp__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bird_chirp__f007",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bird_chirp__f008",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bird_chirp__f009",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bird_chirp__f010",
+          "frame": "__BASE"
+        },
+        {
+          "key": "bird_chirp__f011",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    128,
+    64
+  ],
+  "contentBox": [
+    32,
+    3,
+    96,
+    62
+  ],
+  "origin": [
+    0.5,
+    0.9688
+  ]
+}

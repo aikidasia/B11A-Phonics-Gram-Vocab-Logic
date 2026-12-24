@@ -1,0 +1,71 @@
+{
+  "bird_chirp": {
+    "files": [
+      {
+        "type": "image",
+        "key": "bird_chirp__f000",
+        "url": "assets/bird_chirp/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_chirp__f001",
+        "url": "assets/bird_chirp/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_chirp__f002",
+        "url": "assets/bird_chirp/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_chirp__f003",
+        "url": "assets/bird_chirp/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_chirp__f004",
+        "url": "assets/bird_chirp/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_chirp__f005",
+        "url": "assets/bird_chirp/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_chirp__f006",
+        "url": "assets/bird_chirp/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_chirp__f007",
+        "url": "assets/bird_chirp/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_chirp__f008",
+        "url": "assets/bird_chirp/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_chirp__f009",
+        "url": "assets/bird_chirp/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_chirp__f010",
+        "url": "assets/bird_chirp/frame_010.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_chirp__f011",
+        "url": "assets/bird_chirp/frame_011.png"
+      },
+      {
+        "type": "animation",
+        "key": "bird_chirp__anims",
+        "url": "assets/bird_chirp/animation.json"
+      }
+    ]
+  }
+}

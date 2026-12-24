@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Twin-Sail Vowel Regatta</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --navy: #16324f;
+      --navy-deep: #0f243a;
+      --cream: #fff9ee;
+      --parchment: #f7ebd4;
+      --coral: #e85d4a;
+      --coral-dark: #c44332;
+      --teal: #1d9aa3;
+      --teal-dark: #13737a;
+      --gold: #f4b942;
+      --gold-dark: #c98d1a;
+      --seafoam: #d9f3f0;
+      --shadow: 0 6px 18px rgba(15, 36, 58, 0.25);
+      --border-ink: 2.5px solid var(--navy);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #87cde8;
+      font-family: 'VarelaRound', sans-serif;
+      color: var(--navy);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Full-viewport non-blocking UI layer */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==================== TITLE OVERLAY ==================== */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 42%, rgba(255, 249, 238, 0.16), rgba(15, 36, 58, 0.42));
+      pointer-events: auto;
+    }
+
+    .title-card {
+      background: linear-gradient(180deg, rgba(255, 250, 240, 0.96), rgba(247, 235, 212, 0.96));
+      border: 3px solid var(--navy);
+      border-radius: 24px;
+      box-shadow: 0 14px 36px rgba(15, 36, 58, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+      padding: 22px 28px 20px;
+      max-width: 540px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: var(--teal);
+      color: #fff;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 2px solid var(--navy);
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      font-family: 'LilitaOne', cursive;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.04;
+      color: var(--navy);
+      margin: 0 0 8px;
+      text-shadow: 0 3px 0 rgba(244, 185, 66, 0.65);
+    }
+
+    .title-subtitle {
+      font-size: 15px;
+      line-height: 1.4;
+      color: #294c6e;
+      margin: 0 auto 14px;
+      max-width: 440px;
+    }
+
+    .vowel-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .vowel-pill {
+      font-family: 'LilitaOne', cursive;
+      font-size: 16px;
+      background: var(--cream);
+      color: var(--coral-dark);
+      border: 2px solid var(--navy);
+      border-radius: 10px;
+      padding: 3px 10px;
+      box-shadow: 0 2px 0 var(--navy);
+    }
+
+    .btn-primary {
+      pointer-events: auto;
+      font-family: 'LilitaOne', cursive;
+      font-size: 24px;
+      letter-spacing: 0.04em;
+      color: #fff;
+      background: linear-gradient(180deg, #ff7864 0%, var(--coral) 100%);
+      border: 3px solid var(--navy);
+      border-radius: 16px;
+      padding: 12px 36px;
+      min-height: 52px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--navy), 0 8px 18px rgba(15, 36, 58, 0.25);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.05);
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--navy);
+    }
+
+    .btn-secondary {
+      pointer-events: auto;
+      font-family: 'LilitaOne', cursive;
+      font-size: 18px;
+      color: var(--navy);
+      background: linear-gradient(180deg, #fffdf8 0%, var(--parchment) 100%);
+      border: 2.5px solid var(--navy);
+      border-radius: 14px;
+      padding: 9px 20px;
+      min-height: 44px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--navy);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .btn-secondary:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--navy);
+    }
+
+    .title-controls-hint {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #3a5d7c;
+    }
+
+    /* ==================== TOP HUD BAR ==================== */
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-left-group, .hud-right-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      background: rgba(255, 249, 238, 0.93);
+      border: var(--border-ink);
+      border-radius: 14px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 0 rgba(22, 50, 79, 0.22);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 42px;
+    }
+
+    .hud-leg-title {
+      font-family: 'LilitaOne', cursive;
+      font-size: 16px;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+
+    .hud-buoy-count {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--teal-dark);
+      background: var(--seafoam);
+      border: 1.5px solid var(--navy);
+      border-radius: 999px;
+      padding: 2px 9px;
+      white-space: nowrap;
+    }
+
+    .hud-stars {
+      font-family: 'LilitaOne', cursive;
+      font-size: 19px;
+      color: #9e6704;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hud-streak {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--coral-dark);
+      background: #ffe8e2;
+      border: 1.5px solid var(--coral);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+
+    .hud-icon-btn {
+      pointer-events: auto;
+      background: rgba(255, 249, 238, 0.95);
+      border: var(--border-ink);
+      border-radius: 12px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      font-family: 'LilitaOne', cursive;
+      font-size: 15px;
+      color: var(--navy);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 3px 0 var(--navy);
+    }
+
+    .hud-icon-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--navy);
+    }
+
+    /* Center Buoy Word Objective Banner */
+    .hud-center-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .buoy-word-card {
+      background: linear-gradient(180deg, #fffdf7 0%, #f7e9cc 100%);
+      border: 3px solid var(--navy);
+      border-radius: 18px;
+      padding: 6px 20px 7px;
+      box-shadow: 0 5px 0 var(--navy), 0 8px 20px rgba(15, 36, 58, 0.22);
+      text-align: center;
+      min-width: 220px;
+    }
+
+    .buoy-word-letters {
+      font-family: 'LilitaOne', cursive;
+      font-size: clamp(24px, 3.4vw, 34px);
+      letter-spacing: 0.14em;
+      color: var(--navy);
+      line-height: 1.08;
+    }
+
+    .buoy-word-letters .blank-slot {
+      display: inline-block;
+      color: var(--coral);
+      border-bottom: 3px solid var(--coral);
+      min-width: 0.9em;
+      margin: 0 2px;
+      text-align: center;
+    }
+
+    .buoy-word-letters .filled-slot {
+      display: inline-block;
+      color: var(--teal-dark);
+      border-bottom: 3px solid var(--teal);
+      min-width: 0.9em;
+      margin: 0 2px;
+      text-align: center;
+    }
+
+    .buoy-word-clue {
+      font-size: 13px;
+      font-weight: 700;
+      color: #355876;
+      margin-top: 2px;
+    }
+
+    .hud-sub-badges {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .charm-badge {
+      background: rgba(22, 50, 79, 0.88);
+      color: #fff9ee;
+      border: 2px solid var(--gold);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 3px 8px rgba(15, 36, 58, 0.25);
+    }
+
+    .vane-badge {
+      background: rgba(29, 154, 163, 0.92);
+      color: #fff;
+      border: 2px solid var(--navy);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 3px 8px rgba(15, 36, 58, 0.22);
+    }
+
+    /* Feedback Toast — anchored cleanly in upper sky below HUD */
+    #feedback-toast {
+      position: fixed;
+      top: 96px;
+      left: 50%;
+      transform: translate(-50%, -6px);
+      background: rgba(22, 50, 79, 0.92);
+      color: #fff9ee;
+      border: 2.5px solid var(--gold);
+      border-radius: 14px;
+      padding: 6px 18px;
+      font-family: 'LilitaOne', cursive;
+      font-size: 17px;
+      letter-spacing: 0.03em;
+      box-shadow: 0 6px 16px rgba(15, 36, 58, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    #feedback-toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    #feedback-toast.good {
+      background: rgba(19, 115, 122, 0.95);
+      border-color: #a9f5e8;
+    }
+
+    #feedback-toast.luff {
+      background: rgba(186, 86, 44, 0.94);
+      border-color: #ffe2b3;
+    }
+
+    /* ==================== BOTTOM TWIN-SAIL CONTROLS DOCK ==================== */
+    .controls-dock {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      flex-wrap: nowrap;
+    }
+
+    .sail-selector-card {
+      pointer-events: auto;
+      background: rgba(255, 249, 238, 0.95);
+      border: 3px solid var(--navy);
+      border-radius: 18px;
+      padding: 7px 10px 9px;
+      box-shadow: 0 5px 0 var(--navy), 0 8px 18px rgba(15, 36, 58, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sail-selector-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #2f5475;
+    }
+
+    .vowel-btn-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .vowel-btn {
+      pointer-events: auto;
+      font-family: 'LilitaOne', cursive;
+      font-size: 24px;
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      border: 2.5px solid var(--navy);
+      background: #fffdf8;
+      color: var(--navy);
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--navy);
+      transition: transform 0.08s ease, background 0.1s ease;
+    }
+
+    .vowel-btn.active {
+      background: linear-gradient(180deg, #ffe08a 0%, var(--gold) 100%);
+      color: var(--navy-deep);
+      transform: translateY(-2px);
+      box-shadow: 0 5px 0 var(--navy);
+    }
+
+    .vowel-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--navy);
+    }
+
+    .hoist-btn {
+      pointer-events: auto;
+      font-family: 'LilitaOne', cursive;
+      font-size: 24px;
+      letter-spacing: 0.05em;
+      color: #fff;
+      background: linear-gradient(180deg, #27bcc6 0%, var(--teal) 100%);
+      border: 3px solid var(--navy);
+      border-radius: 18px;
+      padding: 12px 26px;
+      min-height: 68px;
+      min-width: 152px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 var(--navy), 0 10px 22px rgba(15, 36, 58, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .hoist-btn .hoist-pair {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.94;
+      margin-top: 2px;
+    }
+
+    .hoist-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--navy);
+    }
+
+    /* ==================== HARBOR SUMMARY / SHOP MODAL ==================== */
+    #harbor-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 36, 58, 0.56);
+      pointer-events: auto;
+    }
+
+    .harbor-card {
+      background: linear-gradient(180deg, #fffaf0 0%, #f5e6ca 100%);
+      border: 3px solid var(--navy);
+      border-radius: 24px;
+      box-shadow: 0 16px 40px rgba(15, 36, 58, 0.42);
+      padding: 20px 24px;
+      max-width: 640px;
+      width: 100%;
+      max-height: calc(100dvh - 28px);
+      overflow-y: auto;
+    }
+
+    .harbor-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .harbor-title {
+      font-family: 'LilitaOne', cursive;
+      font-size: clamp(24px, 3.6vw, 32px);
+      margin: 0;
+      color: var(--navy);
+    }
+
+    .harbor-summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .summary-stat {
+      flex: 1 1 120px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 2px solid var(--navy);
+      border-radius: 14px;
+      padding: 8px 12px;
+      text-align: center;
+    }
+
+    .summary-stat-val {
+      font-family: 'LilitaOne', cursive;
+      font-size: 22px;
+      color: var(--teal-dark);
+    }
+
+    .summary-stat-lbl {
+      font-size: 12px;
+      color: #3d5d7a;
+      font-weight: 700;
+    }
+
+    .shop-heading {
+      font-family: 'LilitaOne', cursive;
+      font-size: 19px;
+      margin: 4px 0 8px;
+      color: var(--navy);
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .shop-item {
+      background: #fffdf8;
+      border: 2.5px solid var(--navy);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .shop-item-name {
+      font-family: 'LilitaOne', cursive;
+      font-size: 17px;
+      color: var(--navy);
+    }
+
+    .shop-item-desc {
+      font-size: 13px;
+      line-height: 1.32;
+      color: #365672;
+    }
+
+    .shop-buy-btn {
+      pointer-events: auto;
+      font-family: 'LilitaOne', cursive;
+      font-size: 15px;
+      color: #fff;
+      background: linear-gradient(180deg, #f8c54f 0%, var(--gold-dark) 100%);
+      border: 2px solid var(--navy);
+      border-radius: 11px;
+      padding: 7px 10px;
+      min-height: 40px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--navy);
+    }
+
+    .shop-buy-btn:disabled {
+      background: #d5dde3;
+      color: #5b6d7d;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .harbor-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Compact phone landscape tuning (844x390 and narrow viewports) */
+    @media (max-height: 460px), (max-width: 720px) {
+      .ui-layer {
+        padding: 6px 10px;
+      }
+      .hud-plate {
+        padding: 4px 9px;
+        min-height: 36px;
+      }
+      .hud-leg-title { font-size: 14px; }
+      .hud-buoy-count { font-size: 12px; padding: 1px 7px; }
+      .hud-stars { font-size: 16px; }
+      .buoy-word-card {
+        padding: 4px 14px 5px;
+        min-width: 170px;
+      }
+      .buoy-word-letters { font-size: 22px; }
+      .buoy-word-clue { font-size: 12px; }
+      .sail-selector-card {
+        padding: 5px 8px 6px;
+        gap: 3px;
+      }
+      .sail-selector-label { font-size: 11px; }
+      .vowel-btn {
+        width: 44px;
+        height: 44px;
+        font-size: 21px;
+      }
+      .hoist-btn {
+        min-height: 58px;
+        min-width: 124px;
+        padding: 8px 16px;
+        font-size: 20px;
+      }
+      .title-card {
+        padding: 14px 18px;
+      }
+      .title-subtitle {
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+      .vowel-pills { margin-bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-badge">Grades 2–3 Phonics Regatta</div>
+      <h1 class="title-heading">Twin-Sail Vowel Regatta</h1>
+      <p class="title-subtitle">
+        Pair the Left &amp; Right vowel sails to spell each buoy's navigation word.
+        Exact vowel teams catch the coastal breeze and surge you ahead!
+      </p>
+      <div class="vowel-pills">
+        <span class="vowel-pill">ai</span>
+        <span class="vowel-pill">ea</span>
+        <span class="vowel-pill">oa</span>
+        <span class="vowel-pill">oi</span>
+        <span class="vowel-pill">ou</span>
+        <span class="vowel-pill">ow</span>
+      </div>
+      <button id="btn-start" class="btn-primary" type="button">SET SAIL!</button>
+      <div id="title-hint" class="title-controls-hint">
+        Keyboard: A/D Left Sail • W/S Right Sail • Space to Hoist (or Click/Tap)
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVE HUD & CONTROLS -->
+  <div id="hud-layer" class="ui-layer hidden">
+    <div class="hud-top">
+      <div class="hud-left-group">
+        <div class="hud-plate">
+          <span id="hud-leg" class="hud-leg-title">Leg 1: Sunlit Cove</span>
+          <span id="hud-buoys" class="hud-buoy-count">Buoy 1 / 5</span>
+        </div>
+      </div>
+
+      <div class="hud-center-group">
+        <div id="buoy-word-card" class="buoy-word-card">
+          <div id="hud-word" class="buoy-word-letters">S <span class="blank-slot">_</span><span class="blank-slot">_</span> L</div>
+          <div id="hud-clue" class="buoy-word-clue">Wind catcher on a boat</div>
+        </div>
+        <div class="hud-sub-badges">
+          <span id="hud-compass" class="charm-badge hidden">Compass Next: B _ _ T</span>
+          <span id="hud-vane" class="vane-badge hidden">Current: Gentle Drift</span>
+        </div>
+      </div>
+
+      <div class="hud-right-group">
+        <div class="hud-plate">
+          <span class="hud-stars">★ <span id="hud-stars-val">0</span></span>
+          <span id="hud-streak" class="hud-streak hidden">2x</span>
+        </div>
+        <button id="btn-shop" class="hud-icon-btn" type="button" title="Harbor Upgrades">Shop</button>
+        <button id="btn-mute" class="hud-icon-btn" type="button" title="Toggle Sound">SFX On</button>
+      </div>
+    </div>
+
+    <div id="feedback-toast" aria-live="polite"></div>
+
+    <div class="controls-dock">
+      <div class="sail-selector-card">
+        <div class="sail-selector-label">Left Sail <span id="left-key-hint">(A / D)</span></div>
+        <div id="left-vowel-btns" class="vowel-btn-row">
+          <button class="vowel-btn active" data-side="left" data-vowel="a" type="button">a</button>
+          <button class="vowel-btn" data-side="left" data-vowel="e" type="button">e</button>
+          <button class="vowel-btn" data-side="left" data-vowel="o" type="button">o</button>
+        </div>
+      </div>
+
+      <button id="btn-hoist" class="hoist-btn" type="button">
+        <span>HOIST!</span>
+        <span id="hoist-pair-label" class="hoist-pair">Team: ai</span>
+      </button>
+
+      <div class="sail-selector-card">
+        <div class="sail-selector-label">Right Sail <span id="right-key-hint">(W / S)</span></div>
+        <div id="right-vowel-btns" class="vowel-btn-row">
+          <button class="vowel-btn active" data-side="right" data-vowel="i" type="button">i</button>
+          <button class="vowel-btn" data-side="right" data-vowel="a" type="button">a</button>
+          <button class="vowel-btn" data-side="right" data-vowel="u" type="button">u</button>
+          <button class="vowel-btn" data-side="right" data-vowel="w" type="button">w</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HARBOR SUMMARY / UPGRADE SHOP MODAL -->
+  <div id="harbor-modal" class="hidden">
+    <div class="harbor-card">
+      <div class="harbor-header">
+        <h2 id="harbor-title" class="harbor-title">Harbor Dock</h2>
+        <div class="hud-plate">
+          <span class="hud-stars">★ <span id="harbor-stars-val">0</span></span>
+        </div>
+      </div>
+
+      <div id="harbor-summary" class="harbor-summary-row">
+        <div class="summary-stat">
+          <div id="stat-words" class="summary-stat-val">0</div>
+          <div class="summary-stat-lbl">Words Spelled</div>
+        </div>
+        <div class="summary-stat">
+          <div id="stat-streak" class="summary-stat-val">0</div>
+          <div class="summary-stat-lbl">Best Streak</div>
+        </div>
+        <div class="summary-stat">
+          <div id="stat-score" class="summary-stat-val">0</div>
+          <div class="summary-stat-lbl">Regatta Score</div>
+        </div>
+      </div>
+
+      <div class="shop-heading">Harbor Outfitters</div>
+      <div class="shop-grid">
+        <div class="shop-item">
+          <div>
+            <div class="shop-item-name">Swift Hull Varnish <span id="varnish-lvl">Lv 0/3</span></div>
+            <div class="shop-item-desc">Boosts sailboat top speed and wind surge distance.</div>
+          </div>
+          <button id="buy-varnish" class="shop-buy-btn" type="button">Upgrade (40 ★)</button>
+        </div>
+
+        <div class="shop-item">
+          <div>
+            <div class="shop-item-name">Compass Charm</div>
+            <div class="shop-item-desc">Previews the upcoming buoy's word early so you can pre-set sails.</div>
+          </div>
+          <button id="buy-compass" class="shop-buy-btn" type="button">Unlock (50 ★)</button>
+        </div>
+
+        <div class="shop-item">
+          <div>
+            <div class="shop-item-name">Weather Vane</div>
+            <div class="shop-item-desc">Shows tidal current direction warnings + bonus stars in currents.</div>
+          </div>
+          <button id="buy-vane" class="shop-buy-btn" type="button">Unlock (45 ★)</button>
+        </div>
+      </div>
+
+      <div class="harbor-actions">
+        <button id="btn-harbor-secondary" class="btn-secondary" type="button">Close</button>
+        <button id="btn-harbor-primary" class="btn-primary" type="button">Next Leg</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Bossy R Gearworks</title>
+  <style>
+    @font-face {
+      font-family: 'Lilita One';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2c1a0e;
+      font-family: 'Varela Round', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    .ui-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background: radial-gradient(circle at center, rgba(44, 24, 10, 0.42) 0%, rgba(24, 12, 5, 0.76) 100%);
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .ui-overlay.hidden {
+      display: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .brass-card {
+      position: relative;
+      max-width: min(540px, 92vw);
+      width: 100%;
+      background: linear-gradient(180deg, #fff5dc 0%, #f3dfb6 100%);
+      border: 5px solid #9c6a24;
+      border-radius: 24px;
+      box-shadow:
+        0 0 0 3px #4b2b12,
+        0 18px 42px rgba(0, 0, 0, 0.55),
+        inset 0 2px 0 rgba(255, 255, 255, 0.85);
+      padding: clamp(18px, 3.2vw, 30px) clamp(20px, 4vw, 34px);
+      text-align: center;
+      color: #3e220c;
+    }
+
+    .rivet {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffe699, #a6701e 70%, #5c3a0b);
+      border: 1.5px solid #4b2b12;
+    }
+    .rivet.tl { top: 10px; left: 10px; }
+    .rivet.tr { top: 10px; right: 10px; }
+    .rivet.bl { bottom: 10px; left: 10px; }
+    .rivet.br { bottom: 10px; right: 10px; }
+
+    .badge-pill {
+      display: inline-block;
+      background: linear-gradient(180deg, #d63c2e 0%, #9f2218 100%);
+      color: #fff6dc;
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(13px, 1.8vw, 15px);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 2px solid #f7c75b;
+      box-shadow: 0 3px 0 #5b140d;
+      margin-bottom: 10px;
+    }
+
+    .game-title {
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(32px, 5.6vw, 52px);
+      line-height: 1.05;
+      color: #5b2c0c;
+      text-shadow: 0 3px 0 #f7cf6a, 0 5px 10px rgba(60, 28, 6, 0.25);
+      margin-bottom: 10px;
+    }
+
+    .game-subtitle {
+      font-size: clamp(14px, 2vw, 17px);
+      line-height: 1.45;
+      color: #5a3417;
+      margin-bottom: 16px;
+    }
+
+    .vowel-chips {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .vowel-chip {
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(16px, 2.2vw, 20px);
+      padding: 5px 14px;
+      border-radius: 12px;
+      border: 2.5px solid #4b2b12;
+      color: #fff8e6;
+      box-shadow: 0 3px 0 #4b2b12;
+    }
+    .vowel-chip.ar { background: linear-gradient(180deg, #e79624, #b96a0e); }
+    .vowel-chip.or { background: linear-gradient(180deg, #2a8d8e, #186264); }
+    .vowel-chip.er { background: linear-gradient(180deg, #8b4da8, #5f2d79); }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-width: 190px;
+      min-height: 52px;
+      padding: 12px 28px;
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(20px, 3vw, 26px);
+      letter-spacing: 0.04em;
+      color: #3c1e06;
+      background: linear-gradient(180deg, #ffe27a 0%, #f2b432 55%, #d68d14 100%);
+      border: 3px solid #59330a;
+      border-radius: 16px;
+      box-shadow: 0 5px 0 #59330a, 0 10px 20px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+
+    .cta-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .cta-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #59330a, 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .cta-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .controls-hint {
+      margin-top: 12px;
+      font-size: clamp(12px, 1.6vw, 14px);
+      color: #774922;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin: 14px 0 18px;
+    }
+
+    .stat-box {
+      background: rgba(156, 106, 36, 0.16);
+      border: 2px solid #b58338;
+      border-radius: 14px;
+      padding: 8px 16px;
+      min-width: 112px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #7c4d1e;
+    }
+
+    .stat-value {
+      font-family: 'Lilita One', cursive;
+      font-size: 26px;
+      color: #4f2508;
+    }
+
+    .btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .cta-btn.secondary {
+      min-width: 150px;
+      font-size: clamp(17px, 2.4vw, 20px);
+      background: linear-gradient(180deg, #f3e0bc, #d7b781);
+    }
+
+    @media (max-height: 440px) {
+      .brass-card {
+        padding: 12px 20px;
+        max-width: 480px;
+      }
+      .game-subtitle {
+        margin-bottom: 10px;
+      }
+      .vowel-chips {
+        margin-bottom: 10px;
+      }
+      .cta-btn {
+        min-height: 44px;
+        padding: 8px 22px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="ui-overlay" role="dialog" aria-label="Bossy R Gearworks">
+    <div class="brass-card">
+      <span class="rivet tl"></span>
+      <span class="rivet tr"></span>
+      <span class="rivet bl"></span>
+      <span class="rivet br"></span>
+      <div class="badge-pill">R-Controlled Vowels Workshop</div>
+      <h1 class="game-title">Bossy R Gearworks</h1>
+      <p class="game-subtitle">
+        The mischievous Bossy R magnet is warping vowels! Route each word cart to the matching gate to lock golden gears into the clockwork carousel.
+      </p>
+      <div class="vowel-chips">
+        <span class="vowel-chip ar">ar</span>
+        <span class="vowel-chip or">or</span>
+        <span class="vowel-chip er">er / ir / ur</span>
+      </div>
+      <button id="play-btn" class="cta-btn" disabled>Loading...</button>
+      <div id="controls-hint" class="controls-hint">
+        Tap gates or press 1, 2, 3 (or Arrow Keys) • Space to hear word
+      </div>
+    </div>
+  </div>
+
+  <!-- Round Complete / Victory Overlay -->
+  <div id="victory-overlay" class="ui-overlay hidden" role="dialog" aria-label="Carousel Powered">
+    <div class="brass-card">
+      <span class="rivet tl"></span>
+      <span class="rivet tr"></span>
+      <span class="rivet bl"></span>
+      <span class="rivet br"></span>
+      <div class="badge-pill">Carousel Powered!</div>
+      <h2 class="game-title" id="victory-title">Splendid Sorting!</h2>
+      <p class="game-subtitle" id="victory-subtitle">
+        Every golden gear is spinning in harmony!
+      </p>
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-label">Score</div>
+          <div class="stat-value" id="stat-score">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Gears Locked</div>
+          <div class="stat-value" id="stat-gears">8 / 8</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Accuracy</div>
+          <div class="stat-value" id="stat-accuracy">100%</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="next-round-btn" class="cta-btn">Next Round</button>
+        <button id="replay-btn" class="cta-btn secondary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

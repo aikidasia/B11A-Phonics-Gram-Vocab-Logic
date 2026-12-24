@@ -1,0 +1,51 @@
+{
+  "apprentice_shock": {
+    "files": [
+      {
+        "type": "image",
+        "key": "apprentice_shock__f000",
+        "url": "assets/apprentice_shock/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_shock__f001",
+        "url": "assets/apprentice_shock/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_shock__f002",
+        "url": "assets/apprentice_shock/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_shock__f003",
+        "url": "assets/apprentice_shock/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_shock__f004",
+        "url": "assets/apprentice_shock/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_shock__f005",
+        "url": "assets/apprentice_shock/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_shock__f006",
+        "url": "assets/apprentice_shock/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_shock__f007",
+        "url": "assets/apprentice_shock/frame_007.png"
+      },
+      {
+        "type": "animation",
+        "key": "apprentice_shock__anims",
+        "url": "assets/apprentice_shock/animation.json"
+      }
+    ]
+  }
+}

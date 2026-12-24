@@ -1,0 +1,58 @@
+{
+  "anims": [
+    {
+      "key": "apprentice_shock",
+      "type": "frame",
+      "frameRate": 23,
+      "repeat": 0,
+      "frames": [
+        {
+          "key": "apprentice_shock__f000",
+          "frame": "__BASE"
+        },
+        {
+          "key": "apprentice_shock__f001",
+          "frame": "__BASE"
+        },
+        {
+          "key": "apprentice_shock__f002",
+          "frame": "__BASE"
+        },
+        {
+          "key": "apprentice_shock__f003",
+          "frame": "__BASE"
+        },
+        {
+          "key": "apprentice_shock__f004",
+          "frame": "__BASE"
+        },
+        {
+          "key": "apprentice_shock__f005",
+          "frame": "__BASE"
+        },
+        {
+          "key": "apprentice_shock__f006",
+          "frame": "__BASE"
+        },
+        {
+          "key": "apprentice_shock__f007",
+          "frame": "__BASE"
+        }
+      ]
+    }
+  ],
+  "textureSize": [
+    128,
+    128
+  ],
+  "contentBox": [
+    33,
+    27,
+    95,
+    124
+  ],
+  "origin": [
+    0.5,
+    0.9688
+  ]
+}

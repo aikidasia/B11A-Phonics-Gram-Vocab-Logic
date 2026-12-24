@@ -1,0 +1,56 @@
+{
+  "bird_hover": {
+    "files": [
+      {
+        "type": "image",
+        "key": "bird_hover__f000",
+        "url": "assets/bird_hover/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_hover__f001",
+        "url": "assets/bird_hover/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_hover__f002",
+        "url": "assets/bird_hover/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_hover__f003",
+        "url": "assets/bird_hover/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_hover__f004",
+        "url": "assets/bird_hover/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_hover__f005",
+        "url": "assets/bird_hover/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_hover__f006",
+        "url": "assets/bird_hover/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_hover__f007",
+        "url": "assets/bird_hover/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "bird_hover__f008",
+        "url": "assets/bird_hover/frame_008.png"
+      },
+      {
+        "type": "animation",
+        "key": "bird_hover__anims",
+        "url": "assets/bird_hover/animation.json"
+      }
+    ]
+  }
+}

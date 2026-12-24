@@ -1,0 +1,66 @@
+{
+  "apprentice_slide": {
+    "files": [
+      {
+        "type": "image",
+        "key": "apprentice_slide__f000",
+        "url": "assets/apprentice_slide/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_slide__f001",
+        "url": "assets/apprentice_slide/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_slide__f002",
+        "url": "assets/apprentice_slide/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_slide__f003",
+        "url": "assets/apprentice_slide/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_slide__f004",
+        "url": "assets/apprentice_slide/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_slide__f005",
+        "url": "assets/apprentice_slide/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_slide__f006",
+        "url": "assets/apprentice_slide/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_slide__f007",
+        "url": "assets/apprentice_slide/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_slide__f008",
+        "url": "assets/apprentice_slide/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_slide__f009",
+        "url": "assets/apprentice_slide/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "apprentice_slide__f010",
+        "url": "assets/apprentice_slide/frame_010.png"
+      },
+      {
+        "type": "animation",
+        "key": "apprentice_slide__anims",
+        "url": "assets/apprentice_slide/animation.json"
+      }
+    ]
+  }
+}

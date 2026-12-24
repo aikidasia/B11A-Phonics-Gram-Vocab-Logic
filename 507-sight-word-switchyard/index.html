@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Sight-Word Switchyard</title>
+  <style>
+    @font-face {
+      font-family: 'Lilita One';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #4e311d;
+      font-family: 'Varela Round', sans-serif;
+      color: #fff8eb;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay shell: non-blocking except interactive cards/buttons */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    .modal-card {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #f9edd5 0%, #edd9b4 100%);
+      color: #3a2314;
+      border: 5px solid #6b4123;
+      border-radius: 22px;
+      box-shadow:
+        0 14px 36px rgba(24, 12, 4, 0.55),
+        inset 0 0 0 3px #d4a455;
+      padding: 24px 30px;
+      max-width: min(600px, 92vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      text-align: center;
+      position: relative;
+    }
+
+    .modal-card.hidden {
+      display: none;
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: #8c2620;
+      color: #ffebc2;
+      font-family: 'Varela Round', sans-serif;
+      font-size: 13px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 2px solid #d4a455;
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      font-family: 'Lilita One', sans-serif;
+      font-size: clamp(32px, 5vw, 50px);
+      line-height: 1.05;
+      color: #5c2016;
+      text-shadow: 0 2px 0 #fff7e6;
+      margin-bottom: 10px;
+    }
+
+    .title-subtitle {
+      font-size: clamp(14px, 2vw, 17px);
+      line-height: 1.45;
+      color: #4f311c;
+      margin-bottom: 18px;
+    }
+
+    .mode-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .mode-pill {
+      pointer-events: auto;
+      cursor: pointer;
+      font-family: 'Varela Round', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 9px 16px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 3px solid #8a5b32;
+      background: #f5e5c7;
+      color: #4a2d18;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .mode-pill.active {
+      background: #d89b32;
+      border-color: #6b4123;
+      color: #2c1708;
+      box-shadow: inset 0 2px 0 rgba(255, 248, 224, 0.65);
+    }
+
+    .mode-pill:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      pointer-events: auto;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-family: 'Lilita One', sans-serif;
+      font-size: clamp(22px, 3vw, 28px);
+      letter-spacing: 0.6px;
+      color: #fffaf0;
+      background: linear-gradient(180deg, #b83328 0%, #8f2219 100%);
+      border: 4px solid #591610;
+      box-shadow:
+        0 5px 0 #591610,
+        inset 0 2px 0 rgba(255, 219, 173, 0.45);
+      border-radius: 16px;
+      padding: 12px 34px;
+      min-height: 54px;
+      min-width: 190px;
+      transition: transform 0.1s ease, filter 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #591610;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .controls-hint {
+      margin-top: 14px;
+      font-size: 14px;
+      color: #6b462a;
+    }
+
+    .high-score-line {
+      margin-top: 8px;
+      font-size: 14px;
+      color: #7c4c1b;
+      font-weight: 700;
+    }
+
+    /* Summary stats grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+
+    .stat-box {
+      background: #fff7e6;
+      border: 2px solid #c99d55;
+      border-radius: 14px;
+      padding: 10px 8px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #7a5230;
+    }
+
+    .stat-value {
+      font-family: 'Lilita One', sans-serif;
+      font-size: clamp(22px, 3vw, 30px);
+      color: #4f2014;
+      margin-top: 2px;
+    }
+
+    .review-section {
+      background: #fff6e2;
+      border: 2px dashed #b98945;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .review-heading {
+      font-family: 'Lilita One', sans-serif;
+      font-size: 17px;
+      color: #6b3d1e;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .review-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .review-chip {
+      pointer-events: auto;
+      cursor: pointer;
+      background: #f5e2bc;
+      border: 2px solid #966430;
+      border-radius: 10px;
+      padding: 6px 12px;
+      min-height: 38px;
+      font-size: 16px;
+      color: #3a2314;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .review-chip:hover {
+      background: #f0d49c;
+    }
+
+    .tricky-highlight {
+      background: #f6b93b;
+      color: #3b1708;
+      border-radius: 5px;
+      padding: 0 3px;
+      font-weight: 700;
+    }
+
+    .perfect-note {
+      text-align: center;
+      font-size: 15px;
+      color: #2f6b3a;
+      font-weight: 700;
+    }
+
+    @media (max-height: 460px) {
+      .modal-card {
+        padding: 14px 20px;
+      }
+      .title-heading {
+        font-size: 28px;
+        margin-bottom: 6px;
+      }
+      .title-subtitle {
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+      .mode-row {
+        margin-bottom: 10px;
+      }
+      .btn-primary {
+        padding: 8px 26px;
+        min-height: 44px;
+        font-size: 20px;
+      }
+      .controls-hint {
+        margin-top: 8px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-overlay">
+    <!-- Title Screen Overlay -->
+    <div id="title-modal" class="modal-card" role="dialog" aria-label="Sight-Word Switchyard">
+      <div class="title-badge">Stationmaster's Express</div>
+      <h1 class="title-heading">Sight-Word Switchyard</h1>
+      <p class="title-subtitle">
+        Listen to the station PA, spot the matching sight-word sign, and flip the brass track lever before the train reaches the junction!
+      </p>
+      <div class="mode-row">
+        <button id="mode-shift-btn" class="mode-pill active" type="button">12-Train Express Shift</button>
+        <button id="mode-endless-btn" class="mode-pill" type="button">Endless Switchyard</button>
+      </div>
+      <button id="play-btn" class="btn-primary" type="button" disabled>Loading...</button>
+      <div id="controls-hint" class="controls-hint">Click a wooden sign or press 1, 2, 3 to switch tracks</div>
+      <div id="title-highscore" class="high-score-line"></div>
+    </div>
+
+    <!-- Shift Complete / Summary Overlay -->
+    <div id="summary-modal" class="modal-card hidden" role="dialog" aria-label="Shift Complete">
+      <div class="title-badge" id="summary-badge">Express Shift Complete!</div>
+      <h2 class="title-heading" id="summary-heading">Great Switching!</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Score</div>
+          <div class="stat-value" id="stat-score">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Accuracy</div>
+          <div class="stat-value" id="stat-accuracy">100%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Best Streak</div>
+          <div class="stat-value" id="stat-streak">0</div>
+        </div>
+      </div>
+      <div class="review-section" id="review-section">
+        <div class="review-heading">Tricky Words to Review (Tap to Hear)</div>
+        <div class="review-chips" id="review-chips"></div>
+      </div>
+      <button id="replay-btn" class="btn-primary" type="button">Play Again</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

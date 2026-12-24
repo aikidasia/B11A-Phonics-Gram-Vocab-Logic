@@ -1,0 +1,76 @@
+{
+  "bass_drummer_march": {
+    "files": [
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f000",
+        "url": "assets/bass_drummer_march/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f001",
+        "url": "assets/bass_drummer_march/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f002",
+        "url": "assets/bass_drummer_march/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f003",
+        "url": "assets/bass_drummer_march/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f004",
+        "url": "assets/bass_drummer_march/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f005",
+        "url": "assets/bass_drummer_march/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f006",
+        "url": "assets/bass_drummer_march/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f007",
+        "url": "assets/bass_drummer_march/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f008",
+        "url": "assets/bass_drummer_march/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f009",
+        "url": "assets/bass_drummer_march/frame_009.png"
+      },
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f010",
+        "url": "assets/bass_drummer_march/frame_010.png"
+      },
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f011",
+        "url": "assets/bass_drummer_march/frame_011.png"
+      },
+      {
+        "type": "image",
+        "key": "bass_drummer_march__f012",
+        "url": "assets/bass_drummer_march/frame_012.png"
+      },
+      {
+        "type": "animation",
+        "key": "bass_drummer_march__anims",
+        "url": "assets/bass_drummer_march/animation.json"
+      }
+    ]
+  }
+}
