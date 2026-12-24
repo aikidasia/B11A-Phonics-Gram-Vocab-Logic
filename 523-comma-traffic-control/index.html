@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Comma Traffic Control</title>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --navy: #172542;
+      --navy-soft: rgba(23, 37, 66, 0.92);
+      --cream: #fff9ec;
+      --gold: #ffca28;
+      --gold-dark: #e69d00;
+      --coral: #ff595e;
+      --mint: #2ec4b6;
+      --green: #22c55e;
+      --sky: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2b3a4a;
+      font-family: 'VarelaRound', system-ui, -apple-system, sans-serif;
+      color: var(--navy);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay shell */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+    #hud-top.visible {
+      display: flex;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--navy-soft);
+      color: var(--cream);
+      border: 3px solid var(--gold);
+      border-radius: 14px;
+      padding: 6px 14px;
+      box-shadow: 0 4px 0 rgba(12, 20, 38, 0.55);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      line-height: 1.1;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffd86b;
+      font-weight: 700;
+    }
+
+    .hud-val {
+      font-family: 'LilitaOne', cursive;
+      font-size: 22px;
+      color: #ffffff;
+      text-shadow: 0 2px 0 rgba(0,0,0,0.45);
+    }
+
+    .hud-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    #hud-combo {
+      background: #22c55e;
+      color: #0b2414;
+      font-family: 'LilitaOne', cursive;
+      font-size: 16px;
+      padding: 3px 9px;
+      border-radius: 10px;
+      border: 2px solid #fff;
+      display: none;
+    }
+    #hud-combo.active {
+      display: inline-block;
+    }
+
+    #hud-center {
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+      padding: 6px 18px;
+    }
+
+    #hud-shift-title {
+      font-family: 'LilitaOne', cursive;
+      font-size: 18px;
+      letter-spacing: 0.03em;
+      color: #ffdf6b;
+    }
+
+    #hud-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+
+    #hud-progress-bar {
+      width: 110px;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255,255,255,0.4);
+    }
+
+    #hud-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2ec4b6, #ffca28);
+      transition: width 0.25s ease;
+    }
+
+    #hud-hearts {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .heart-pip {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid #fff;
+      background: #22c55e;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'LilitaOne', cursive;
+      font-size: 13px;
+      color: #0b2414;
+      transition: transform 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+    .heart-pip.lost {
+      background: #475569;
+      border-color: #94a3b8;
+      color: #94a3b8;
+      opacity: 0.45;
+      transform: scale(0.85);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 3px solid var(--navy);
+      background: var(--cream);
+      color: var(--navy);
+      font-family: 'LilitaOne', cursive;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--navy);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .icon-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--navy);
+    }
+    .icon-btn.accent {
+      background: var(--gold);
+    }
+    .icon-btn.go-btn {
+      background: #22c55e;
+      color: #082313;
+      border-color: #082313;
+      box-shadow: 0 4px 0 #082313;
+      padding: 0 16px;
+    }
+
+    /* Bottom Action / Tip Bar */
+    #hud-bottom {
+      display: none;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+    #hud-bottom.visible {
+      display: flex;
+    }
+
+    #tip-banner {
+      background: var(--cream);
+      color: var(--navy);
+      border: 3px solid var(--navy);
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: 0 4px 0 rgba(23, 37, 66, 0.6);
+      font-size: 14px;
+      line-height: 1.3;
+      max-width: min(640px, 72vw);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #tip-badge {
+      background: var(--gold);
+      color: var(--navy);
+      font-family: 'LilitaOne', cursive;
+      font-size: 13px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 2px solid var(--navy);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    #tip-badge.mayor {
+      background: #8b5cf6;
+      color: #fff;
+    }
+    #tip-badge.rush {
+      background: var(--coral);
+      color: #fff;
+    }
+
+    /* Rush Hour / Shift Toast Banner */
+    #center-toast {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: var(--coral);
+      color: #fff;
+      border: 4px solid #fff;
+      border-radius: 18px;
+      padding: 10px 24px;
+      font-family: 'LilitaOne', cursive;
+      font-size: 26px;
+      letter-spacing: 0.04em;
+      text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 1.3, 0.4, 1);
+      pointer-events: none;
+      text-align: center;
+      white-space: nowrap;
+    }
+    #center-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+    #center-toast.mayor {
+      background: #7c3aed;
+    }
+    #center-toast.success {
+      background: #16a34a;
+    }
+
+    /* Fullscreen Modal Overlays (Title & Game Over) */
+    .screen-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+      background: rgba(15, 25, 45, 0.38);
+      z-index: 30;
+    }
+    .screen-overlay.visible {
+      display: flex;
+    }
+
+    .sign-card {
+      background: var(--cream);
+      border: 5px solid var(--navy);
+      border-radius: 24px;
+      box-shadow: 0 10px 0 var(--navy), 0 18px 40px rgba(0, 0, 0, 0.42);
+      padding: 24px 28px;
+      max-width: 560px;
+      width: 100%;
+      text-align: center;
+      position: relative;
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: var(--gold);
+      color: var(--navy);
+      border: 3px solid var(--navy);
+      border-radius: 12px;
+      padding: 4px 14px;
+      font-family: 'LilitaOne', cursive;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .sign-title {
+      font-family: 'LilitaOne', cursive;
+      font-size: clamp(34px, 5vw, 48px);
+      line-height: 1.02;
+      color: var(--navy);
+      margin: 0 0 10px;
+      text-shadow: 0 3px 0 #ffd86b;
+    }
+
+    .sign-sub {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #334155;
+      margin: 0 0 16px;
+    }
+
+    .rule-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .rule-pill {
+      background: #e0f2fe;
+      color: #0c4a6e;
+      border: 2px solid #0284c7;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .cta-btn {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #ffda44, #f59e0b);
+      color: var(--navy);
+      border: 4px solid var(--navy);
+      border-radius: 16px;
+      padding: 12px 34px;
+      min-height: 52px;
+      font-family: 'LilitaOne', cursive;
+      font-size: 24px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 6px 0 var(--navy);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .cta-btn:hover {
+      filter: brightness(1.04);
+    }
+    .cta-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 var(--navy);
+    }
+
+    .best-line {
+      margin-top: 12px;
+      font-size: 14px;
+      color: #475569;
+      font-weight: 700;
+    }
+
+    /* Game over stats grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .stat-box {
+      background: #f1f5f9;
+      border: 2.5px solid var(--navy);
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+    .stat-box .k {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #475569;
+      font-weight: 700;
+    }
+    .stat-box .v {
+      font-family: 'LilitaOne', cursive;
+      font-size: 24px;
+      color: var(--navy);
+    }
+
+    .skill-breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin: 10px 0 18px;
+    }
+    .skill-chip {
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    /* Compact phone landscape adjustments */
+    @media (max-height: 460px), (max-width: 780px) {
+      .hud-pill {
+        padding: 4px 10px;
+        border-width: 2.5px;
+      }
+      .hud-val {
+        font-size: 17px;
+      }
+      #hud-shift-title {
+        font-size: 14px;
+      }
+      #hud-progress-bar {
+        width: 72px;
+      }
+      .sign-card {
+        padding: 16px 20px;
+      }
+      .sign-title {
+        font-size: 30px;
+      }
+      .sign-sub {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+      .rule-pills {
+        margin-bottom: 12px;
+      }
+      #tip-banner {
+        font-size: 12px;
+        padding: 6px 10px;
+      }
+      #center-toast {
+        top: 62px;
+        font-size: 16px;
+        padding: 5px 16px;
+        border-width: 3px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-layer">
+    <div id="hud-top">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <div class="hud-stack">
+            <span class="hud-label">Score</span>
+            <span class="hud-val" id="hud-score">0</span>
+          </div>
+          <span id="hud-combo">x2</span>
+        </div>
+      </div>
+
+      <div class="hud-pill" id="hud-center">
+        <div id="hud-shift-title">SHIFT 1 · DIRECT ADDRESS</div>
+        <div id="hud-progress-row">
+          <span id="hud-progress-text">0 / 6</span>
+          <div id="hud-progress-bar"><div id="hud-progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill" title="Traffic Patience">
+          <div class="hud-stack">
+            <span class="hud-label">Patience</span>
+            <div id="hud-hearts"></div>
+          </div>
+        </div>
+        <button class="icon-btn" id="btn-mute" aria-label="Toggle Sound">SFX ON</button>
+      </div>
+    </div>
+
+    <div id="hud-bottom">
+      <div id="tip-banner">
+        <span id="tip-badge">TIP</span>
+        <span id="tip-text">Tap the glowing road slots between cars to place comma yield signs!</span>
+      </div>
+      <div class="hud-group">
+        <button class="icon-btn go-btn" id="btn-go" aria-label="Speed Up Convoy">GO! +50</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="center-toast">RUSH HOUR WAVE!</div>
+
+  <!-- Title Overlay (transparent over live animated plaza) -->
+  <div class="screen-overlay visible" id="title-overlay">
+    <div class="sign-card">
+      <div class="title-badge">GRADES 3–5 PUNCTUATION PLAZA</div>
+      <h1 class="sign-title">COMMA TRAFFIC CONTROL</h1>
+      <p class="sign-sub">
+        Direct bustling word-vehicles through downtown! Drop <strong>comma yield signs</strong> in the exact pause slots before cars reach the stoplight—or watch hilarious comic pile-ups unfold!
+      </p>
+      <div class="rule-pills">
+        <span class="rule-pill">Lists &amp; Series</span>
+        <span class="rule-pill">Dates</span>
+        <span class="rule-pill">Addresses</span>
+        <span class="rule-pill">Direct Address</span>
+        <span class="rule-pill">Intro Clauses</span>
+      </div>
+      <button class="cta-btn" id="btn-start">START SHIFT</button>
+      <div class="best-line" id="title-best">Tap glowing slots between cars · Mayor's Visit opens each shift!</div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div class="screen-overlay" id="gameover-overlay">
+    <div class="sign-card">
+      <div class="title-badge" style="background:#ff595e;color:#fff;">GRIDLOCK! SHIFT COMPLETE</div>
+      <h2 class="sign-title" style="font-size:36px;">TRAFFIC REPORT</h2>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="k">Final Score</div>
+          <div class="v" id="go-score">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">Best Score</div>
+          <div class="v" id="go-best">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">Best Streak</div>
+          <div class="v" id="go-streak">0</div>
+        </div>
+      </div>
+      <div class="skill-breakdown" id="go-skills"></div>
+      <button class="cta-btn" id="btn-restart">NEW SHIFT</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

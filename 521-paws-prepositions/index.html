@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Paws &amp; Prepositions</title>
+  <script type="importmap">
+  {"imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+    "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+  }}
+  </script>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --cream: #fff8ec;
+      --cream-soft: rgba(255, 248, 236, 0.93);
+      --bark: #4a3122;
+      --bark-light: #78543d;
+      --amber: #e89b3c;
+      --amber-deep: #c97720;
+      --sage: #588c68;
+      --sage-deep: #3f6d4d;
+      --coral: #e06b5c;
+      --night-plate: rgba(34, 26, 38, 0.84);
+      --shadow-warm: 0 8px 24px rgba(48, 28, 16, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2b2233;
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      color: var(--bark);
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Full-viewport UI overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    /* ---------- TITLE OVERLAY ---------- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(45, 30, 22, 0.12) 0%, rgba(28, 18, 28, 0.56) 100%);
+      pointer-events: auto;
+      padding: 20px;
+      transition: opacity 0.35s ease;
+    }
+    #title-overlay.hidden {
+      display: none;
+      pointer-events: none;
+    }
+
+    .title-card {
+      background: linear-gradient(180deg, #fffaf0 0%, #f7ebd4 100%);
+      border: 3px solid #d9b88c;
+      border-radius: 26px;
+      padding: 26px 32px 24px;
+      max-width: 470px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 18px 46px rgba(32, 18, 12, 0.36), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: #f1dec0;
+      color: #82532c;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      border: 1.5px solid #dec096;
+    }
+
+    .title-heading {
+      font-family: 'LilitaOne', Georgia, serif;
+      font-size: clamp(36px, 6vw, 50px);
+      line-height: 1.05;
+      color: var(--bark);
+      margin: 0 0 10px;
+      text-shadow: 0 2px 0 #fff, 0 4px 10px rgba(130, 80, 40, 0.18);
+    }
+    .title-heading span {
+      color: var(--amber-deep);
+    }
+
+    .title-sub {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--bark-light);
+      margin: 0 0 20px;
+    }
+
+    .btn-primary {
+      font-family: 'LilitaOne', Georgia, serif;
+      font-size: 22px;
+      letter-spacing: 0.03em;
+      color: #fff;
+      background: linear-gradient(180deg, #f2a944 0%, #d47e22 100%);
+      border: 2.5px solid #a85c12;
+      border-radius: 16px;
+      padding: 13px 34px;
+      min-height: 50px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #9b5410, 0 10px 20px rgba(155, 84, 16, 0.3);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #9b5410, 0 4px 10px rgba(155, 84, 16, 0.25);
+    }
+    .btn-primary[data-gate="loading"] {
+      opacity: 0.7;
+      cursor: wait;
+    }
+
+    .title-hint {
+      margin-top: 14px;
+      font-size: 13px;
+      color: #8c6a52;
+    }
+
+    /* ---------- TOP HUD BAR ---------- */
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+    .hud-top.hidden, .hud-bottom.hidden {
+      display: none;
+    }
+
+    .goal-card {
+      pointer-events: auto;
+      background: var(--cream-soft);
+      border: 2.5px solid #d9b88c;
+      border-radius: 18px;
+      padding: 10px 16px;
+      max-width: min(560px, 66vw);
+      box-shadow: var(--shadow-warm);
+      backdrop-filter: blur(6px);
+    }
+
+    .goal-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .level-pill {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 14px;
+      background: var(--amber);
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+
+    .level-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 17px;
+      color: var(--bark);
+    }
+
+    .score-pill {
+      font-size: 13px;
+      color: var(--sage-deep);
+      background: #e3f0e6;
+      border: 1px solid #b8d6bf;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .goal-prompt {
+      font-size: 15px;
+      line-height: 1.38;
+      color: var(--bark);
+      margin: 0;
+    }
+    .goal-prompt .hl-prop {
+      color: #b85124;
+      font-weight: 700;
+    }
+    .goal-prompt .hl-prep {
+      background: #fde8be;
+      color: #8a4b0f;
+      padding: 0 5px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .goal-prompt .hl-land {
+      color: #2f6c47;
+      font-weight: 700;
+    }
+
+    .hud-controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--bark);
+      background: var(--cream-soft);
+      border: 2px solid #d9b88c;
+      border-radius: 14px;
+      padding: 8px 13px;
+      min-height: 44px;
+      min-width: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(48, 28, 16, 0.16);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .icon-btn:hover {
+      background: #fff;
+    }
+    .icon-btn:active {
+      transform: translateY(2px);
+    }
+    .icon-btn.night-active {
+      background: #362e4d;
+      color: #ffefc4;
+      border-color: #6b5d94;
+    }
+
+    /* ---------- FLOATING FEEDBACK TOAST ---------- */
+    #feedback-toast {
+      position: fixed;
+      top: 108px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: min(480px, 88vw);
+      text-align: center;
+      padding: 10px 18px;
+      border-radius: 16px;
+      font-size: 15px;
+      line-height: 1.35;
+      box-shadow: 0 10px 26px rgba(32, 18, 12, 0.28);
+    }
+    #feedback-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #feedback-toast.hint {
+      background: #fff6e2;
+      color: #6e3d16;
+      border: 2px solid #e6b368;
+    }
+    #feedback-toast.success {
+      background: #e5f6ea;
+      color: #215732;
+      border: 2px solid #6ab582;
+    }
+
+    /* ---------- BOTTOM PHRASE BUILDER DOCK ---------- */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .camera-tip {
+      font-size: 12px;
+      color: #fff6e6;
+      background: rgba(38, 26, 22, 0.62);
+      padding: 3px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      backdrop-filter: blur(4px);
+    }
+
+    .phrase-dock {
+      pointer-events: auto;
+      background: var(--cream-soft);
+      border: 2.5px solid #d9b88c;
+      border-radius: 20px;
+      padding: 10px 14px 11px;
+      width: min(860px, 100%);
+      box-shadow: 0 10px 30px rgba(34, 18, 10, 0.28);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dock-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sentence-preview {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 15px;
+      color: var(--bark-light);
+    }
+    .slot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .slot-badge.prop {
+      background: #fde4d4;
+      color: #a64119;
+      border: 1.5px solid #efb896;
+    }
+    .slot-badge.prep {
+      background: #fdf0c8;
+      color: #8c520d;
+      border: 1.5px solid #e7c671;
+    }
+    .slot-badge.land {
+      background: #ddf0e2;
+      color: #29633e;
+      border: 1.5px solid #a2d2b0;
+    }
+
+    .btn-test {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 17px;
+      letter-spacing: 0.02em;
+      color: #fff;
+      background: linear-gradient(180deg, #62a376 0%, #417d54 100%);
+      border: 2px solid #2e5e3d;
+      border-radius: 14px;
+      padding: 8px 18px;
+      min-height: 44px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #2a5738;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-test:hover {
+      filter: brightness(1.07);
+    }
+    .btn-test:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #2a5738;
+    }
+
+    .chip-groups {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chip-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #8c6a52;
+      font-weight: 700;
+      margin-right: 2px;
+    }
+
+    .chip-divider {
+      width: 1.5px;
+      height: 24px;
+      background: #e2c9a6;
+      border-radius: 2px;
+    }
+
+    .chip-btn {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 12px;
+      min-height: 38px;
+      border-radius: 12px;
+      border: 2px solid #dec29b;
+      background: #fffdf8;
+      color: var(--bark);
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+    .chip-btn:hover {
+      background: #fff5e3;
+    }
+    .chip-btn:active {
+      transform: scale(0.96);
+    }
+
+    .chip-btn.prop-chip.active {
+      background: #e67844;
+      border-color: #b54c1e;
+      color: #fff;
+    }
+    .chip-btn.prep-chip.active {
+      background: #e89b3c;
+      border-color: #b56c14;
+      color: #fff;
+    }
+    .chip-btn.land-chip.active {
+      background: #588c68;
+      border-color: #386346;
+      color: #fff;
+    }
+
+    /* ---------- LEVEL COMPLETE / VICTORY MODAL ---------- */
+    #modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(28, 18, 28, 0.45);
+      pointer-events: auto;
+      padding: 20px;
+    }
+    #modal-overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, #fffaf0 0%, #f6e7cc 100%);
+      border: 3px solid #d9b88c;
+      border-radius: 24px;
+      padding: 24px 30px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 18px 46px rgba(24, 14, 10, 0.36);
+    }
+    .modal-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 32px;
+      color: var(--sage-deep);
+      margin: 0 0 8px;
+    }
+    .modal-text {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--bark-light);
+      margin: 0 0 18px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Compact responsive adjustments for phones / narrow editor pane */
+    @media (max-width: 860px) {
+      .goal-card {
+        padding: 8px 12px;
+        max-width: 68vw;
+      }
+      .goal-prompt {
+        font-size: 13.5px;
+      }
+      .phrase-dock {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .chip-divider {
+        display: none;
+      }
+      .chip-btn {
+        padding: 5px 10px;
+        font-size: 13.5px;
+        min-height: 36px;
+      }
+      .camera-tip {
+        display: none;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .chip-btn {
+        min-height: 44px;
+        padding: 8px 12px;
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Title Overlay over live animated 3D diorama -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-badge">Cozy 3D Spatial Puzzle</div>
+      <h1 class="title-heading">Paws &amp; <span>Prepositions</span></h1>
+      <p class="title-sub">
+        Arrange a curious cat and cozy treasures inside a miniature room diorama using prepositional phrases — then run the Cat Comfort Test!
+      </p>
+      <button id="btn-start" class="btn-primary" data-gate="loading">Loading Room...</button>
+      <div class="title-hint" id="title-controls-hint">Drag to rotate the room • Scroll to zoom • Click phrases to place</div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="ui-root">
+    <div class="hud-top hidden" id="hud-top">
+      <div class="goal-card">
+        <div class="goal-meta">
+          <span class="level-pill" id="hud-level-pill">Room 1 / 6</span>
+          <span class="level-title" id="hud-level-title">Afternoon Nap</span>
+          <span class="score-pill" id="hud-score-pill">★ 0</span>
+        </div>
+        <p class="goal-prompt" id="hud-goal-prompt"></p>
+      </div>
+      <div class="hud-controls">
+        <button class="icon-btn" id="btn-time" title="Toggle Day / Night">☀ Day</button>
+        <button class="icon-btn" id="btn-reset-cam" title="Reset Camera">↺ View</button>
+        <button class="icon-btn" id="btn-mute" title="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <div id="feedback-toast"></div>
+
+    <div class="hud-bottom hidden" id="hud-bottom">
+      <div class="camera-tip" id="camera-tip">Drag room to rotate • Scroll to zoom • Tap chips to snap props</div>
+      <div class="phrase-dock">
+        <div class="dock-top-row">
+          <div class="sentence-preview" id="sentence-preview"></div>
+          <button class="btn-test" id="btn-test">✓ Cat Comfort Test</button>
+        </div>
+        <div class="chip-groups">
+          <div class="chip-group" id="prop-chips"></div>
+          <div class="chip-divider" id="prop-divider"></div>
+          <div class="chip-group" id="prep-chips"></div>
+          <div class="chip-divider"></div>
+          <div class="chip-group" id="land-chips"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Clear / Victory Modal -->
+  <div id="modal-overlay" class="hidden">
+    <div class="modal-card">
+      <h2 class="modal-title" id="modal-title">Purr-fect!</h2>
+      <p class="modal-text" id="modal-text"></p>
+      <div class="modal-actions">
+        <button class="btn-primary" id="btn-modal-next">Next Room →</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>

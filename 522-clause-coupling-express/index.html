@@ -1,0 +1,1158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Clause Coupling Express</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Bangers';
+      src: url('assets/fonts/Bangers-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --cream: #F7EED6;
+      --cream-bright: #FFFBF0;
+      --parchment: #E8D9B5;
+      --navy: #1A2E44;
+      --navy-dark: #101D2C;
+      --red: #D93829;
+      --red-dark: #A62217;
+      --mustard: #E8A825;
+      --mustard-dark: #B87D10;
+      --teal: #1F7A7A;
+      --teal-dark: #135353;
+      --orange: #E26D2D;
+      --font-display: 'LilitaOne', Impact, sans-serif;
+      --font-body: 'VarelaRound', system-ui, -apple-system, sans-serif;
+      --font-comic: 'Bangers', Impact, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--navy-dark);
+      font-family: var(--font-body);
+      color: var(--navy);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------------- TITLE SCREEN ---------------- */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(26, 46, 68, 0.42) 0%, rgba(16, 29, 44, 0.72) 100%);
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .poster-card {
+      background: var(--cream);
+      border: 5px solid var(--navy);
+      border-radius: 20px;
+      box-shadow: 0 12px 0 var(--navy), 0 22px 45px rgba(0, 0, 0, 0.45);
+      max-width: 760px;
+      width: 100%;
+      padding: 20px 26px 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .poster-stripe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 12px;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--red),
+        var(--red) 18px,
+        var(--mustard) 18px,
+        var(--mustard) 36px,
+        var(--teal) 36px,
+        var(--teal) 54px
+      );
+      border-bottom: 3px solid var(--navy);
+    }
+
+    .title-header {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-top: 8px;
+    }
+
+    .title-mascot {
+      width: 98px;
+      height: 112px;
+      object-fit: cover;
+      object-position: center bottom;
+      flex-shrink: 0;
+      filter: drop-shadow(0 4px 0 rgba(26, 46, 68, 0.25));
+    }
+
+    .title-text-group {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .title-kicker {
+      display: inline-block;
+      background: var(--teal);
+      color: var(--cream-bright);
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 1.4px;
+      padding: 3px 10px;
+      border-radius: 6px;
+      border: 2px solid var(--navy);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .game-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4.5vw, 44px);
+      line-height: 1.02;
+      color: var(--red);
+      text-shadow: 3px 3px 0 var(--navy);
+      letter-spacing: 0.5px;
+    }
+
+    .game-subtitle {
+      margin: 6px 0 0;
+      font-size: 15px;
+      line-height: 1.3;
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    .rule-plaque {
+      margin: 14px 0;
+      background: var(--cream-bright);
+      border: 3px solid var(--navy);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+
+    .rule-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .chip-tag {
+      font-family: var(--font-display);
+      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      color: var(--cream-bright);
+      border: 2px solid var(--navy);
+      letter-spacing: 0.5px;
+    }
+
+    .chip-tag.fanboys { background: var(--red); }
+    .chip-tag.sub { background: var(--teal); }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .mode-ticket {
+      background: var(--cream-bright);
+      border: 3px solid var(--navy);
+      border-radius: 12px;
+      padding: 10px 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+      box-shadow: 0 4px 0 var(--navy);
+      font-family: var(--font-body);
+      color: var(--navy);
+    }
+
+    .mode-ticket:hover {
+      transform: translateY(-2px);
+      background: #FFF3D1;
+    }
+
+    .mode-ticket.selected {
+      background: var(--mustard);
+      box-shadow: 0 2px 0 var(--navy);
+      transform: translateY(2px);
+    }
+
+    .mode-ticket-name {
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: var(--navy);
+      margin-bottom: 3px;
+      letter-spacing: 0.4px;
+    }
+
+    .mode-ticket-desc {
+      font-size: 12.5px;
+      line-height: 1.25;
+      color: var(--navy);
+      opacity: 0.9;
+    }
+
+    .title-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .record-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--navy);
+      color: var(--cream-bright);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .record-pill strong {
+      color: var(--mustard);
+      font-family: var(--font-display);
+      font-size: 17px;
+      letter-spacing: 0.5px;
+    }
+
+    .primary-btn {
+      background: var(--red);
+      color: var(--cream-bright);
+      border: 3px solid var(--navy);
+      border-radius: 14px;
+      padding: 12px 28px;
+      font-family: var(--font-display);
+      font-size: 22px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--navy);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease;
+      min-height: 48px;
+    }
+
+    .primary-btn:hover {
+      background: #E84435;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 0 var(--navy);
+    }
+
+    .primary-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 var(--navy);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    /* ---------------- GAMEPLAY TOP HUD ---------------- */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      width: 100%;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-plate {
+      background: var(--cream);
+      border: 3px solid var(--navy);
+      border-radius: 11px;
+      padding: 5px 12px;
+      box-shadow: 0 4px 0 var(--navy);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--teal-dark);
+    }
+
+    .hud-value {
+      font-family: var(--font-display);
+      font-size: 20px;
+      color: var(--navy);
+      letter-spacing: 0.4px;
+    }
+
+    .hud-value.accent { color: var(--red); }
+    .hud-value.gold { color: var(--mustard-dark); }
+
+    .mode-badge {
+      background: var(--navy);
+      color: var(--mustard);
+      font-family: var(--font-display);
+      font-size: 15px;
+      letter-spacing: 0.8px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--mustard);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .lives-lamps {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .signal-lamp {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--navy);
+      background: #2ECC71;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .signal-lamp.lost {
+      background: #7A8694;
+      opacity: 0.45;
+      transform: scale(0.85);
+    }
+
+    .icon-btn {
+      background: var(--cream);
+      color: var(--navy);
+      border: 3px solid var(--navy);
+      border-radius: 11px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 4px 10px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--navy);
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--navy);
+    }
+
+    /* ---------------- CLAUSE READING STRIP ---------------- */
+    #clause-strip {
+      width: 100%;
+      max-width: 1080px;
+      margin: 6px auto 0;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: stretch;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .clause-plate {
+      background: var(--cream-bright);
+      border: 4px solid var(--navy);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 5px 0 var(--navy), 0 8px 18px rgba(0, 0, 0, 0.22);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+    }
+
+    .clause-plate.west {
+      border-left: 10px solid var(--red);
+    }
+
+    .clause-plate.east {
+      border-right: 10px solid var(--teal);
+    }
+
+    .clause-tag {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .clause-plate.west .clause-tag { color: var(--red); }
+    .clause-plate.east .clause-tag { color: var(--teal); }
+
+    .clause-text {
+      font-family: var(--font-body);
+      font-size: clamp(15px, 2vw, 21px);
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--navy);
+    }
+
+    .junction-preview {
+      background: var(--navy);
+      color: var(--cream-bright);
+      border: 4px solid var(--mustard);
+      border-radius: 14px;
+      padding: 8px 14px;
+      min-width: 138px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 5px 0 rgba(16, 29, 44, 0.75);
+      text-align: center;
+    }
+
+    .junction-hint {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--mustard);
+      margin-bottom: 2px;
+    }
+
+    .junction-word {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 2.4vw, 28px);
+      color: var(--cream-bright);
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .junction-word .comma-highlight {
+      color: var(--mustard);
+      font-size: 1.15em;
+    }
+
+    /* ---------------- BOTTOM SWITCHBOARD ---------------- */
+    #switchboard {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      background: rgba(26, 46, 68, 0.94);
+      border: 4px solid var(--mustard);
+      border-radius: 18px;
+      padding: 10px 14px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .switchboard-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .conductor-prompt {
+      color: var(--cream);
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .conductor-pill {
+      background: var(--mustard);
+      color: var(--navy);
+      font-family: var(--font-display);
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .controls-hint {
+      color: var(--parchment);
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .switchboard-controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr) auto auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .conj-btn {
+      background: var(--cream);
+      border: 3px solid var(--navy-dark);
+      border-radius: 12px;
+      padding: 8px 8px;
+      min-height: 54px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 4px 0 #0A131D;
+      transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease;
+      position: relative;
+      font-family: var(--font-body);
+    }
+
+    .conj-btn:hover {
+      background: var(--cream-bright);
+      transform: translateY(-1px);
+    }
+
+    .conj-btn.selected {
+      background: var(--mustard);
+      border-color: var(--cream-bright);
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #0A131D;
+    }
+
+    .conj-key {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      color: var(--navy);
+      opacity: 0.6;
+    }
+
+    .conj-word {
+      font-family: var(--font-display);
+      font-size: clamp(18px, 2vw, 23px);
+      color: var(--navy);
+      letter-spacing: 0.4px;
+    }
+
+    .conj-type {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: var(--cream-bright);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .conj-type.fanboys { background: var(--red); }
+    .conj-type.sub { background: var(--teal); }
+
+    .comma-btn {
+      background: var(--navy-dark);
+      color: var(--cream);
+      border: 3px solid var(--parchment);
+      border-radius: 12px;
+      padding: 6px 14px;
+      min-width: 126px;
+      min-height: 54px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 4px 0 #080E16;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .comma-btn.active {
+      background: var(--teal);
+      border-color: var(--mustard);
+      color: var(--cream-bright);
+    }
+
+    .comma-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #080E16;
+    }
+
+    .comma-symbol {
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .comma-status {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .couple-btn {
+      background: var(--red);
+      color: var(--cream-bright);
+      border: 3px solid var(--cream-bright);
+      border-radius: 12px;
+      padding: 8px 20px;
+      min-width: 124px;
+      min-height: 54px;
+      font-family: var(--font-display);
+      font-size: 21px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #6B140C;
+      transition: transform 0.08s ease, background 0.1s ease;
+    }
+
+    .couple-btn:hover { background: #EA4434; }
+    .couple-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #6B140C;
+    }
+
+    /* ---------------- COMIC FEEDBACK POP-UP ---------------- */
+    #comic-popup {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 25;
+      pointer-events: auto;
+      max-width: 520px;
+      width: calc(100vw - 32px);
+      background: var(--cream-bright);
+      border: 5px solid var(--navy);
+      border-radius: 18px;
+      padding: 16px 20px;
+      box-shadow: 0 10px 0 var(--navy), 0 20px 40px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      animation: comicPop 0.24s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    @keyframes comicPop {
+      0% { transform: translate(-50%, -50%) scale(0.72) rotate(-4deg); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    #comic-popup.success {
+      border-color: var(--teal-dark);
+      background: #F2FFF9;
+    }
+
+    .comic-mascot {
+      width: 82px;
+      height: 94px;
+      object-fit: cover;
+      object-position: center bottom;
+      flex-shrink: 0;
+    }
+
+    .comic-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .comic-bang {
+      font-family: var(--font-comic);
+      font-size: 36px;
+      line-height: 1;
+      letter-spacing: 1.5px;
+      color: var(--red);
+      text-shadow: 2px 2px 0 var(--mustard), 4px 4px 0 var(--navy);
+      margin-bottom: 4px;
+    }
+
+    #comic-popup.success .comic-bang {
+      color: var(--teal);
+      text-shadow: 2px 2px 0 var(--mustard), 4px 4px 0 var(--navy);
+    }
+
+    .comic-msg {
+      font-size: 14.5px;
+      line-height: 1.35;
+      color: var(--navy);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .comic-fix {
+      background: var(--cream);
+      border: 2px dashed var(--navy);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13.5px;
+      color: var(--navy);
+      margin-bottom: 10px;
+    }
+
+    .comic-next-btn {
+      background: var(--navy);
+      color: var(--mustard);
+      border: 2px solid var(--navy);
+      border-radius: 9px;
+      padding: 8px 16px;
+      font-family: var(--font-display);
+      font-size: 15px;
+      letter-spacing: 0.7px;
+      cursor: pointer;
+      min-height: 44px;
+    }
+
+    /* ---------------- SHIFT SUMMARY / BADGE SCREEN ---------------- */
+    #summary-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(16, 29, 44, 0.76);
+      padding: 16px;
+    }
+
+    .summary-card {
+      background: var(--cream);
+      border: 5px solid var(--navy);
+      border-radius: 20px;
+      box-shadow: 0 12px 0 var(--navy), 0 24px 50px rgba(0, 0, 0, 0.5);
+      max-width: 580px;
+      width: 100%;
+      padding: 22px 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .summary-title {
+      font-family: var(--font-display);
+      font-size: 32px;
+      color: var(--red);
+      text-shadow: 2px 2px 0 var(--navy);
+      margin: 10px 0 4px;
+    }
+
+    .summary-sub {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--teal-dark);
+      margin: 0 0 12px;
+    }
+
+    .badge-showcase {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: var(--cream-bright);
+      border: 3px solid var(--navy);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+
+    .badge-img {
+      width: 84px;
+      height: 84px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .badge-img.bronze { filter: sepia(0.8) saturate(1.4) hue-rotate(-22deg) brightness(0.9); }
+    .badge-img.silver { filter: saturate(0.15) brightness(1.12) contrast(1.08); }
+    .badge-img.gold { filter: none; }
+    .badge-img.none { filter: grayscale(1) opacity(0.45); }
+
+    .badge-info {
+      text-align: left;
+    }
+
+    .badge-rank {
+      font-family: var(--font-display);
+      font-size: 23px;
+      color: var(--navy);
+      margin: 0 0 3px;
+    }
+
+    .badge-desc {
+      font-size: 13.5px;
+      color: var(--navy);
+      margin: 0;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--cream-bright);
+      border: 3px solid var(--navy);
+      border-radius: 10px;
+      padding: 8px 6px;
+    }
+
+    .stat-box-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--teal-dark);
+    }
+
+    .stat-box-val {
+      font-family: var(--font-display);
+      font-size: 22px;
+      color: var(--navy);
+    }
+
+    .summary-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .secondary-btn {
+      background: var(--teal);
+      color: var(--cream-bright);
+      border: 3px solid var(--navy);
+      border-radius: 14px;
+      padding: 12px 20px;
+      font-family: var(--font-display);
+      font-size: 18px;
+      letter-spacing: 0.7px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--navy);
+      min-height: 48px;
+    }
+
+    .secondary-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 var(--navy);
+    }
+
+    /* ---------------- RESPONSIVE COMPACT / MOBILE LANDSCAPE ---------------- */
+    @media (max-height: 500px), (max-width: 860px) {
+      #ui-root {
+        padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      }
+      .poster-card {
+        padding: 12px 16px 14px;
+        max-height: calc(100dvh - 16px);
+        overflow-y: auto;
+      }
+      .title-mascot { width: 66px; height: 76px; }
+      .rule-plaque { margin: 8px 0; padding: 7px 10px; font-size: 12.5px; }
+      .mode-grid { gap: 7px; margin-bottom: 10px; }
+      .mode-ticket { padding: 7px 8px; }
+      .mode-ticket-name { font-size: 15px; }
+      .mode-ticket-desc { font-size: 11.5px; }
+      .hud-plate { padding: 3px 8px; }
+      .hud-value { font-size: 16px; }
+      .mode-badge { font-size: 13px; padding: 4px 8px; }
+      .clause-plate { padding: 6px 10px; border-width: 3px; }
+      .clause-text { font-size: clamp(13.5px, 1.9vw, 17px); }
+      .junction-preview { padding: 5px 10px; min-width: 110px; }
+      .junction-word { font-size: clamp(16px, 2vw, 22px); }
+      #switchboard { padding: 7px 10px 8px; gap: 5px; }
+      .conductor-prompt { font-size: 12px; }
+      .controls-hint { display: none; }
+      .conj-btn, .comma-btn, .couple-btn { min-height: 44px; padding: 5px 6px; }
+      .conj-word { font-size: 16px; }
+      .comma-btn { min-width: 98px; }
+      .couple-btn { min-width: 98px; font-size: 17px; }
+      .summary-card { padding: 14px 16px; max-height: calc(100dvh - 16px); overflow-y: auto; }
+      .badge-img { width: 62px; height: 62px; }
+    }
+
+    @media (max-width: 680px) {
+      .mode-grid { grid-template-columns: 1fr; }
+      .switchboard-controls {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      #clause-strip {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top Gameplay HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div id="hud-mode" class="mode-badge">MAD CONDUCTOR</div>
+        <div class="hud-plate">
+          <span class="hud-label" id="hud-progress-label">TRAIN</span>
+          <span class="hud-value" id="hud-progress">1/8</span>
+        </div>
+        <div class="hud-plate" id="hud-lives-plate">
+          <span class="hud-label">SIGNALS</span>
+          <div class="lives-lamps" id="hud-lives">
+            <span class="signal-lamp"></span>
+            <span class="signal-lamp"></span>
+            <span class="signal-lamp"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-plate">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value accent" id="hud-score">0</span>
+        </div>
+        <div class="hud-plate">
+          <span class="hud-label">STREAK</span>
+          <span class="hud-value gold" id="hud-streak">x1</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Audio">SFX ON</button>
+      </div>
+    </div>
+
+    <!-- Clause Reading Strip -->
+    <div id="clause-strip" class="hidden">
+      <div class="clause-plate west">
+        <span class="clause-tag">Westbound Clause Car</span>
+        <div class="clause-text" id="clause-left">The whistle blew loudly</div>
+      </div>
+      <div class="junction-preview">
+        <span class="junction-hint" id="logic-hint">LOGIC: CONTRAST</span>
+        <div class="junction-word" id="junction-preview-word">?</div>
+      </div>
+      <div class="clause-plate east">
+        <span class="clause-tag">Eastbound Clause Car</span>
+        <div class="clause-text" id="clause-right">the train stayed at the station.</div>
+      </div>
+    </div>
+
+    <!-- Spacer so the central railway track stays completely unobstructed -->
+    <div style="flex: 1; pointer-events: none;"></div>
+
+    <!-- Bottom Rail-Logic Switchboard -->
+    <div id="switchboard" class="hidden">
+      <div class="switchboard-top-row">
+        <div class="conductor-prompt">
+          <span class="conductor-pill" id="conductor-badge">SIGNAL CHECK</span>
+          <span id="conductor-tip">Pick the matching conjunction switch and set the comma lever!</span>
+        </div>
+        <div class="controls-hint" id="controls-hint">Keys: 1–4 Switch • Space/C Comma • Enter Couple</div>
+      </div>
+      <div class="switchboard-controls">
+        <button class="conj-btn" data-index="0" type="button"><span class="conj-key">1</span><span class="conj-word">but</span><span class="conj-type fanboys">FANBOYS</span></button>
+        <button class="conj-btn" data-index="1" type="button"><span class="conj-key">2</span><span class="conj-word">because</span><span class="conj-type sub">SUB</span></button>
+        <button class="conj-btn" data-index="2" type="button"><span class="conj-key">3</span><span class="conj-word">although</span><span class="conj-type sub">SUB</span></button>
+        <button class="conj-btn" data-index="3" type="button"><span class="conj-key">4</span><span class="conj-word">so</span><span class="conj-type fanboys">FANBOYS</span></button>
+        <button id="btn-comma" class="comma-btn" type="button">
+          <span class="comma-symbol">[ , ] COMMA</span>
+          <span class="comma-status" id="comma-status">OFF</span>
+        </button>
+        <button id="btn-couple" class="couple-btn" type="button">COUPLE!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comic Feedback Pop-Up -->
+  <div id="comic-popup" class="hidden" role="alert">
+    <img src="assets/sprites/conductor_mascot.png" alt="Conductor" class="comic-mascot">
+    <div class="comic-body">
+      <div class="comic-bang" id="comic-bang">COMMA CRASH!</div>
+      <div class="comic-msg" id="comic-msg">Missing comma before FANBOYS!</div>
+      <div class="comic-fix" id="comic-fix">The whistle blew loudly, but the train stayed at the station.</div>
+      <button id="btn-comic-next" class="comic-next-btn" type="button">NEXT TRAIN →</button>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay">
+    <div class="poster-card">
+      <div class="poster-stripe"></div>
+      <div class="title-header">
+        <img src="assets/sprites/conductor_mascot.png" alt="Railway Conductor" class="title-mascot">
+        <div class="title-text-group">
+          <div class="title-kicker">Grades 3–5 Rail-Logic Challenge</div>
+          <h1 class="game-title">CLAUSE COUPLING EXPRESS</h1>
+          <p class="game-subtitle">Throw the right conjunction switch before the clause locomotives meet at the hub!</p>
+        </div>
+      </div>
+
+      <div class="rule-plaque">
+        <div class="rule-chip">
+          <span class="chip-tag fanboys">FANBOYS</span>
+          <span>for, and, nor, but, or, yet, so → <strong>Use Comma ( , )</strong> between 2 full clauses!</span>
+        </div>
+        <div class="rule-chip">
+          <span class="chip-tag sub">SUBORDINATING</span>
+          <span>because, although, when, if → <strong>No Comma</strong> in the middle!</span>
+        </div>
+      </div>
+
+      <div class="mode-grid" id="mode-grid">
+        <button class="mode-ticket selected" data-mode="mad_conductor" type="button">
+          <div class="mode-ticket-name">Mad Conductor</div>
+          <div class="mode-ticket-desc">8 rail puzzles with cheeky conductor tips &amp; 3 signal lamps.</div>
+        </button>
+        <button class="mode-ticket" data-mode="speed_run" type="button">
+          <div class="mode-ticket-name">Speed Run</div>
+          <div class="mode-ticket-desc">60-second express rush! Couple early for huge speed bonuses.</div>
+        </button>
+        <button class="mode-ticket" data-mode="endless_rush" type="button">
+          <div class="mode-ticket-name">Endless Freight</div>
+          <div class="mode-ticket-desc">Trains accelerate every 2 couplings until 3 derailments!</div>
+        </button>
+      </div>
+
+      <div class="title-footer">
+        <div class="record-pill">
+          <span>BEST SCORE:</span>
+          <strong id="title-best-score">0</strong>
+          <span>•</span>
+          <span id="title-best-badge">ROOKIE</span>
+        </div>
+        <button id="btn-start" class="primary-btn" type="button" disabled>LOADING RAILS...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Round Summary & Badge Screen -->
+  <div id="summary-overlay" class="hidden">
+    <div class="summary-card">
+      <div class="poster-stripe"></div>
+      <h2 class="summary-title" id="summary-title">SHIFT COMPLETE!</h2>
+      <p class="summary-sub" id="summary-sub">Great rail-logic work, Inspector!</p>
+
+      <div class="badge-showcase">
+        <img id="summary-badge-img" src="assets/sprites/badge_gold.png" alt="Inspector Badge" class="badge-img gold">
+        <div class="badge-info">
+          <h3 class="badge-rank" id="summary-badge-rank">GOLD INSPECTOR BADGE</h3>
+          <p class="badge-desc" id="summary-badge-desc">Master of FANBOYS commas and subordinating signals!</p>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-box-label">Score</div>
+          <div class="stat-box-val" id="stat-score">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Coupled</div>
+          <div class="stat-box-val" id="stat-coupled">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Accuracy</div>
+          <div class="stat-box-val" id="stat-accuracy">100%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Best Streak</div>
+          <div class="stat-box-val" id="stat-streak">0</div>
+        </div>
+      </div>
+
+      <div class="summary-actions">
+        <button id="btn-replay" class="primary-btn" type="button">PLAY AGAIN</button>
+        <button id="btn-next-mode" class="secondary-btn" type="button">NEXT MODE →</button>
+        <button id="btn-menu" class="icon-btn" type="button">MENU</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready">
+  <title>Ribbon Podium Champions</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1a5c9e;
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      color: #fffef6;
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay container: never blocks canvas unless on an interactive element */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* TOP HUD */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(180deg, #1b3159 0%, #10203e 100%);
+      border: 2.5px solid #f7c948;
+      border-radius: 999px;
+      padding: 5px 13px;
+      box-shadow: 0 4px 10px rgba(10, 22, 46, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      font-size: 14px;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .hud-label {
+      color: #ffd970;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .hud-value {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 19px;
+      color: #ffffff;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-pill.bonus-active {
+      background: linear-gradient(180deg, #a66200 0%, #6e3d00 100%);
+      border-color: #fff08a;
+      animation: pulseGold 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 232, 102, 0.55), 0 4px 10px rgba(0, 0, 0, 0.4); }
+      50% { box-shadow: 0 0 16px 4px rgba(255, 232, 102, 0.85), 0 4px 10px rgba(0, 0, 0, 0.4); }
+    }
+
+    .trophy-meter-pips {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .trophy-pip {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1.5px solid #f7c948;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .trophy-pip.filled {
+      background: #ffe052;
+      box-shadow: 0 0 8px #ffe052;
+      transform: scale(1.15);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 50%;
+      border: 2.5px solid #f7c948;
+      background: linear-gradient(180deg, #1b3159 0%, #10203e 100%);
+      color: #ffe27a;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(10, 22, 46, 0.42);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    /* FEEDBACK / RULE BREAKDOWN BANNER */
+    #feedback-banner {
+      pointer-events: auto;
+      align-self: center;
+      max-width: 660px;
+      width: calc(100% - 24px);
+      background: linear-gradient(180deg, #fffdf5 0%, #fff2d6 100%);
+      color: #1c2842;
+      border: 3.5px solid #1b3159;
+      border-radius: 18px;
+      padding: 8px 14px;
+      box-shadow: 0 10px 26px rgba(10, 22, 46, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 6px auto auto;
+      animation: popIn 0.22s cubic-bezier(0.22, 1.3, 0.36, 1);
+    }
+
+    #feedback-banner.whistle-foul {
+      border-color: #d93829;
+      background: linear-gradient(180deg, #fff8f0 0%, #ffe4d9 100%);
+    }
+
+    #feedback-banner.correct-banner {
+      border-color: #1c9c56;
+      background: linear-gradient(180deg, #f3fff6 0%, #d8fbe5 100%);
+    }
+
+    .feedback-badge {
+      flex-shrink: 0;
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-family: 'LilitaOne', sans-serif;
+      color: #fff;
+      background: #1b3159;
+    }
+
+    .whistle-foul .feedback-badge {
+      background: #d93829;
+    }
+
+    .correct-banner .feedback-badge {
+      background: #1c9c56;
+    }
+
+    .feedback-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .feedback-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 18px;
+      line-height: 1.15;
+      margin-bottom: 2px;
+      color: #13254a;
+    }
+
+    .whistle-foul .feedback-title {
+      color: #b52318;
+    }
+
+    .correct-banner .feedback-title {
+      color: #11703c;
+    }
+
+    .feedback-body {
+      font-size: 14px;
+      line-height: 1.28;
+      color: #2b3a55;
+    }
+
+    .next-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 2.5px solid #13254a;
+      background: linear-gradient(180deg, #ffd84d 0%, #f5a623 100%);
+      color: #13254a;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.02em;
+      box-shadow: 0 3px 0 #13254a;
+      transition: transform 0.1s ease;
+    }
+
+    .next-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #13254a;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-10px) scale(0.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* BOTTOM ANNOUNCER CONSOLE + RIBBON RACK */
+    #bottom-console {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #prompt-card {
+      pointer-events: auto;
+      background: linear-gradient(180deg, rgba(17, 36, 71, 0.94) 0%, rgba(12, 24, 50, 0.96) 100%);
+      border: 3px solid #f7c948;
+      border-radius: 18px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 22px rgba(7, 16, 36, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    #prompt-card.bonus-round {
+      border-color: #fff180;
+      background: linear-gradient(180deg, rgba(99, 54, 6, 0.95) 0%, rgba(56, 28, 3, 0.97) 100%);
+    }
+
+    .prompt-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .chip-group-size {
+      background: #2364d2;
+      color: #ffffff;
+    }
+
+    .chip-group-size.superlative {
+      background: #9136c7;
+    }
+
+    .chip-base-word {
+      background: #f7c948;
+      color: #162442;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+
+    .chip-syllables {
+      background: #177d5c;
+      color: #effff8;
+    }
+
+    .chip-irregular {
+      background: #d94e2a;
+      color: #fff7f0;
+    }
+
+    .chip-bonus {
+      background: linear-gradient(90deg, #ffe566, #ffae2b);
+      color: #3a1d00;
+      font-family: 'LilitaOne', sans-serif;
+    }
+
+    .announcer-sentence {
+      font-size: 18px;
+      line-height: 1.28;
+      color: #fffef6;
+      text-align: center;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .sentence-blank {
+      display: inline-block;
+      min-width: 96px;
+      padding: 1px 10px;
+      margin: 0 3px;
+      border-radius: 8px;
+      background: rgba(247, 201, 72, 0.2);
+      border-bottom: 3px solid #ffd95e;
+      color: #ffe87a;
+      font-family: 'LilitaOne', sans-serif;
+      letter-spacing: 0.02em;
+    }
+
+    /* RIBBON CHOICES */
+    #ribbon-rack {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+    }
+
+    .ribbon-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      position: relative;
+      min-height: 56px;
+      padding: 8px 10px;
+      border-radius: 16px;
+      border: 3px solid #f7c948;
+      background: linear-gradient(180deg, #2758b8 0%, #173880 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 5px 0 #0d204d, 0 8px 16px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+      touch-action: none;
+    }
+
+    .ribbon-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .ribbon-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #0d204d;
+    }
+
+    .ribbon-btn:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+
+    .ribbon-btn.wrong-used {
+      background: linear-gradient(180deg, #6e3b43 0%, #4b232a 100%);
+      border-color: #d67a7a;
+      text-decoration: line-through;
+      opacity: 0.52;
+    }
+
+    .ribbon-btn.correct-picked {
+      background: linear-gradient(180deg, #23a85f 0%, #157540 100%);
+      border-color: #a3ffcb;
+      opacity: 1;
+    }
+
+    .ribbon-icon {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+    }
+
+    .ribbon-label {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 18px;
+      line-height: 1.1;
+      text-shadow: 0 2px 2px rgba(0, 0, 0, 0.45);
+      white-space: normal;
+      overflow-wrap: break-word;
+      text-align: center;
+    }
+
+    .ribbon-hotkey {
+      position: absolute;
+      top: 4px;
+      left: 7px;
+      font-size: 11px;
+      color: rgba(255, 232, 148, 0.85);
+      font-weight: 700;
+    }
+
+    /* TITLE & SUMMARY OVERLAYS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at 50% 45%, rgba(15, 36, 74, 0.35), rgba(8, 19, 44, 0.72));
+      pointer-events: auto;
+    }
+
+    .storybook-card {
+      width: 100%;
+      max-width: 540px;
+      background: linear-gradient(180deg, #1b3870 0%, #102247 100%);
+      border: 4px solid #f7c948;
+      border-radius: 26px;
+      padding: 24px 26px;
+      text-align: center;
+      box-shadow: 0 18px 46px rgba(5, 13, 30, 0.65), inset 0 2px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .title-emblem {
+      display: inline-block;
+      background: linear-gradient(90deg, #ffd84d, #ffae2b);
+      color: #192642;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .game-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.04;
+      margin: 0 0 10px;
+      color: #ffe566;
+      text-shadow: 0 4px 0 #10203e, 0 6px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .game-subtitle {
+      font-size: 15px;
+      line-height: 1.4;
+      color: #e6f0ff;
+      margin: 0 0 18px;
+    }
+
+    .rule-preview-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+
+    .rule-mini-box {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(247, 201, 72, 0.55);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .rule-mini-box strong {
+      display: block;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 15px;
+      color: #ffe270;
+      margin-bottom: 2px;
+    }
+
+    .primary-cta {
+      cursor: pointer;
+      min-height: 54px;
+      padding: 12px 32px;
+      border-radius: 16px;
+      border: 3px solid #fff4b8;
+      background: linear-gradient(180deg, #ffdd4a 0%, #f59e0b 100%);
+      color: #162340;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 24px;
+      letter-spacing: 0.03em;
+      box-shadow: 0 6px 0 #9e5a00, 0 10px 20px rgba(0, 0, 0, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .primary-cta:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .primary-cta:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #9e5a00;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(247, 201, 72, 0.55);
+      border-radius: 14px;
+      padding: 10px 8px;
+    }
+
+    .stat-box-val {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 26px;
+      color: #ffe566;
+      line-height: 1.1;
+    }
+
+    .stat-box-lbl {
+      font-size: 12px;
+      color: #d6e4ff;
+      margin-top: 2px;
+    }
+
+    .star-row {
+      font-size: 36px;
+      letter-spacing: 6px;
+      margin: 4px 0 8px;
+      color: #ffd84d;
+      text-shadow: 0 3px 0 #7a4b00;
+    }
+
+    /* COMPACT MOBILE LANDSCAPE & NARROW VIEWPORTS */
+    @media (max-height: 460px) {
+      #ui-layer {
+        padding: 6px 10px;
+      }
+      .hud-pill {
+        padding: 3px 10px;
+        font-size: 12px;
+      }
+      .hud-value {
+        font-size: 16px;
+      }
+      #prompt-card {
+        padding: 6px 12px;
+        gap: 4px;
+      }
+      .announcer-sentence {
+        font-size: 15px;
+      }
+      .meta-chip {
+        font-size: 12px;
+        padding: 2px 8px;
+      }
+      .ribbon-btn {
+        min-height: 44px;
+        padding: 5px 8px;
+      }
+      .ribbon-icon {
+        width: 22px;
+        height: 22px;
+      }
+      .ribbon-label {
+        font-size: 15px;
+      }
+      .storybook-card {
+        padding: 14px 18px;
+        max-width: 480px;
+      }
+      .rule-preview-row {
+        margin-bottom: 12px;
+      }
+      .primary-cta {
+        min-height: 44px;
+        font-size: 20px;
+        padding: 8px 24px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      #ribbon-rack {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .ribbon-hotkey {
+        display: none;
+      }
+      .hud-label {
+        display: none;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .ribbon-hotkey {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <!-- LIVE HUD & ANNOUNCER LAYER -->
+  <div id="ui-layer" class="hidden">
+    <div id="top-hud">
+      <div class="hud-group">
+        <div class="hud-pill" id="hud-round-pill">
+          <span class="hud-label">Round</span>
+          <span class="hud-value" id="hud-round">1/8</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill" id="hud-trophy-pill" title="3 correct ribbons unlock a Gold Trophy Bonus Round!">
+          <span class="hud-label">Trophy</span>
+          <div class="trophy-meter-pips" id="trophy-pips">
+            <span class="trophy-pip"></span>
+            <span class="trophy-pip"></span>
+            <span class="trophy-pip"></span>
+          </div>
+        </div>
+        <div class="hud-pill" id="hud-streak-pill">
+          <span class="hud-label">Guru</span>
+          <span class="hud-value" id="hud-multiplier">×1</span>
+        </div>
+        <button class="icon-btn" id="btn-mute" aria-label="Toggle Sound" title="Toggle Sound (M)">🔊</button>
+      </div>
+    </div>
+
+    <div id="feedback-banner" class="hidden" role="status" aria-live="polite">
+      <div class="feedback-badge" id="feedback-icon">🏆</div>
+      <div class="feedback-text">
+        <div class="feedback-title" id="feedback-title">Champion Choice!</div>
+        <div class="feedback-body" id="feedback-body">Great grammar!</div>
+      </div>
+      <button class="next-btn hidden" id="btn-next">Next Round ▶</button>
+    </div>
+
+    <div id="bottom-console">
+      <div id="prompt-card">
+        <div class="prompt-meta-row">
+          <div class="chip-group">
+            <span class="meta-chip chip-group-size" id="chip-group">2 Athletes • Comparative</span>
+            <span class="meta-chip chip-base-word" id="chip-base">fast</span>
+            <span class="meta-chip chip-syllables" id="chip-syllables">● 1 Syllable</span>
+            <span class="meta-chip chip-irregular hidden" id="chip-irregular">★ Irregular</span>
+            <span class="meta-chip chip-bonus hidden" id="chip-bonus">🏆 GOLD TROPHY BONUS ×2</span>
+          </div>
+        </div>
+        <div class="announcer-sentence" id="announcer-sentence">
+          Loading tournament event...
+        </div>
+      </div>
+
+      <div id="ribbon-rack"></div>
+    </div>
+  </div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="storybook-card">
+      <div class="title-emblem">Olympic Grammar Showcase • Grades 3–5</div>
+      <h1 class="game-title">Ribbon Podium Champions</h1>
+      <p class="game-subtitle">
+        Inspect the <strong>group size</strong> and <strong>syllable count</strong>, then award the exact comparative or superlative ribbon to crown the winner!
+      </p>
+      <div class="rule-preview-row">
+        <div class="rule-mini-box">
+          <strong>2 Athletes → Comparative</strong>
+          Use <em>-er</em> (1 syl) or <em>more</em> (2+ syl). Watch for irregulars like <em>better</em>!
+        </div>
+        <div class="rule-mini-box">
+          <strong>3 Athletes → Superlative</strong>
+          Use <em>-est</em> (1 syl) or <em>most</em> (2+ syl). Never mix both (no <em>"more faster"</em>)!
+        </div>
+      </div>
+      <button class="primary-cta" id="btn-start">START TOURNAMENT</button>
+    </div>
+  </div>
+
+  <!-- SUMMARY / GAME OVER OVERLAY -->
+  <div id="summary-overlay" class="modal-backdrop hidden">
+    <div class="storybook-card">
+      <div class="title-emblem">Tournament Complete!</div>
+      <h2 class="game-title" style="font-size: clamp(28px, 4.5vw, 40px);">Podium Ceremony</h2>
+      <div class="star-row" id="summary-stars">★★★</div>
+      <p class="game-subtitle" id="summary-message">Outstanding announcing, Champion!</p>
+      <div class="summary-stats">
+        <div class="stat-box">
+          <div class="stat-box-val" id="sum-score">0</div>
+          <div class="stat-box-lbl">Total Score</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" id="sum-accuracy">100%</div>
+          <div class="stat-box-lbl">Accuracy</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val" id="sum-streak">0</div>
+          <div class="stat-box-lbl">Best Streak</div>
+        </div>
+      </div>
+      <button class="primary-cta" id="btn-replay">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

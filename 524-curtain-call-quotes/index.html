@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Curtain Call Quotes</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --velvet-deep: #24090c;
+      --velvet-mid: #4e1019;
+      --velvet-bright: #7c1824;
+      --wood-dark: #2c150c;
+      --wood-mid: #4a2414;
+      --wood-rim: #7d4525;
+      --gold-soft: #f5d07a;
+      --gold-bright: #ffcb52;
+      --gold-deep: #b87a1c;
+      --cream-glow: #fff7e2;
+      --screen-bg: #171019;
+      --ink-warm: #2c160d;
+      --success-gold: #4fd18b;
+      --warn-coral: #ff8e6e;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--velvet-deep);
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      color: var(--cream-glow);
+    }
+
+    #stage-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+    }
+
+    #stage-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ======================== TOP HUD BAR ======================== */
+    #hud-bar {
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px 8px 64px; /* Leaves safe room for top-left host menu on mobile/embedded */
+      width: 100%;
+    }
+
+    .hud-group {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(34, 10, 14, 0.86);
+      border: 1.5px solid rgba(245, 208, 122, 0.45);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 14px;
+      line-height: 1.2;
+      color: var(--cream-glow);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+    }
+
+    .hud-pill.gold {
+      color: var(--gold-bright);
+      border-color: rgba(255, 203, 82, 0.65);
+      font-weight: 700;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      background: rgba(34, 10, 14, 0.88);
+      border: 1.5px solid rgba(245, 208, 122, 0.55);
+      border-radius: 999px;
+      padding: 6px 14px;
+      min-height: 38px;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      color: var(--cream-glow);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(94, 22, 33, 0.94);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ======================== TITLE OVERLAY ======================== */
+    #title-overlay {
+      pointer-events: auto;
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: min(8vh, 56px) 20px 20px;
+      background: radial-gradient(circle at 50% 42%, rgba(28, 8, 12, 0.18), rgba(14, 4, 6, 0.62));
+    }
+
+    .title-plaque {
+      max-width: 540px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(64, 14, 22, 0.94) 0%, rgba(34, 9, 13, 0.96) 100%);
+      border: 3px solid var(--gold-soft);
+      border-radius: 22px;
+      padding: 22px 28px;
+      text-align: center;
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.72),
+        inset 0 0 28px rgba(255, 203, 82, 0.14);
+    }
+
+    .title-eyebrow {
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+      margin-bottom: 6px;
+    }
+
+    .title-heading {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.08;
+      margin: 0 0 12px;
+      color: var(--cream-glow);
+      text-shadow: 0 3px 12px rgba(255, 198, 72, 0.35), 0 2px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .title-desc {
+      font-size: 16px;
+      line-height: 1.48;
+      color: #f3e2c6;
+      margin: 0 0 22px;
+    }
+
+    .primary-cta {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(180deg, #ffda73 0%, #e19b24 100%);
+      color: #2c1206;
+      border: 2px solid #fff3c4;
+      border-radius: 14px;
+      padding: 13px 30px;
+      min-height: 48px;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 20px rgba(255, 203, 82, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-cta:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .primary-cta:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .primary-cta:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    /* ======================== TELEPROMPTER DESK ======================== */
+    #teleprompter-desk {
+      pointer-events: auto;
+      width: 100%;
+      margin-top: auto;
+      background: linear-gradient(180deg, #4b2413 0%, #2b130a 18%, #1d0c07 100%);
+      border-top: 4px solid var(--gold-deep);
+      box-shadow:
+        0 -10px 30px rgba(0, 0, 0, 0.72),
+        inset 0 2px 0 rgba(255, 224, 140, 0.4);
+      padding: 10px 18px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .desk-inner {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .desk-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #desk-cue-tag {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold-soft);
+      letter-spacing: 0.04em;
+    }
+
+    .tempo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #e6cfa4;
+    }
+
+    .tempo-bar {
+      width: 96px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      border: 1px solid rgba(245, 208, 122, 0.3);
+    }
+
+    #tempo-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #f09e2e, #ffe07d);
+      border-radius: 999px;
+      transition: width 0.2s linear;
+    }
+
+    #tempo-fill.expired {
+      background: rgba(245, 208, 122, 0.35);
+    }
+
+    /* Glowing Teleprompter Screen */
+    .prompter-screen {
+      background: radial-gradient(ellipse at 50% 45%, #231828 0%, #130c17 100%);
+      border: 2.5px solid #8a5b2c;
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow:
+        inset 0 0 22px rgba(255, 205, 95, 0.12),
+        0 4px 14px rgba(0, 0, 0, 0.55);
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #prompter-line {
+      font-family: 'Spectral', Georgia, serif;
+      font-size: clamp(20px, 2.6vw, 28px);
+      line-height: 1.75;
+      color: #fff6dc;
+      text-shadow: 0 0 12px rgba(255, 214, 110, 0.28);
+      text-align: center;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      row-gap: 6px;
+    }
+
+    .script-word {
+      white-space: pre-wrap;
+    }
+
+    /* Glowing Punctuation Drop Slots */
+    .drop-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 40px;
+      padding: 0 6px;
+      margin: 0 2px;
+      border-radius: 9px;
+      border: 2px dashed rgba(255, 209, 102, 0.65);
+      background: rgba(255, 209, 102, 0.09);
+      color: rgba(255, 219, 130, 0.55);
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: clamp(22px, 2.7vw, 30px);
+      line-height: 1;
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .drop-slot.selected {
+      border-style: solid;
+      border-color: var(--gold-bright);
+      background: rgba(255, 203, 82, 0.22);
+      box-shadow: 0 0 14px rgba(255, 203, 82, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .drop-slot.drag-over {
+      border-style: solid;
+      border-color: #fff2b2;
+      background: rgba(255, 224, 130, 0.34);
+      transform: scale(1.12);
+      box-shadow: 0 0 18px rgba(255, 215, 96, 0.7);
+    }
+
+    .drop-slot.filled {
+      border-style: solid;
+      border-color: #f3c15c;
+      background: linear-gradient(180deg, #fff2c4 0%, #f1c05a 100%);
+      color: #2b1307;
+      text-shadow: none;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .drop-slot.locked {
+      border-color: #6ce3a5;
+      background: linear-gradient(180deg, #d7ffe8 0%, #7de5ad 100%);
+      color: #0d3621;
+      cursor: default;
+    }
+
+    .drop-slot.wrong {
+      border-color: var(--warn-coral);
+      background: rgba(255, 118, 87, 0.28);
+      color: #ffe2d8;
+      box-shadow: 0 0 12px rgba(255, 118, 87, 0.5);
+    }
+
+    /* Tap-to-Capitalize Word Chip */
+    .cap-chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      margin: 0 2px;
+      padding: 2px 8px 3px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(255, 208, 112, 0.55);
+      background: rgba(255, 208, 112, 0.12);
+      color: #fff6dc;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: inherit;
+      line-height: 1.25;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .cap-chip:hover {
+      background: rgba(255, 208, 112, 0.24);
+    }
+
+    .cap-chip.is-upper {
+      border-color: var(--gold-bright);
+      background: rgba(255, 203, 82, 0.22);
+    }
+
+    .cap-chip.is-wrong {
+      border-color: var(--warn-coral);
+      background: rgba(255, 118, 87, 0.24);
+    }
+
+    .cap-chip.is-correct {
+      border-color: #6ce3a5;
+      background: rgba(111, 232, 169, 0.18);
+    }
+
+    .cap-badge {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 11px;
+      color: var(--gold-soft);
+      opacity: 0.9;
+    }
+
+    /* Director's Feedback Ribbon */
+    #director-feedback {
+      font-size: 14px;
+      line-height: 1.35;
+      padding: 6px 12px;
+      border-radius: 10px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(245, 208, 122, 0.22);
+      color: #f3dfbd;
+    }
+
+    #director-feedback.tone-warn {
+      background: rgba(255, 116, 82, 0.16);
+      border-color: rgba(255, 142, 110, 0.65);
+      color: #ffd9cc;
+    }
+
+    #director-feedback.tone-success {
+      background: rgba(79, 209, 139, 0.18);
+      border-color: rgba(111, 232, 169, 0.7);
+      color: #d6ffea;
+      font-weight: 700;
+    }
+
+    /* Bottom Controls Row: Punctuation Tray + Actions */
+    .desk-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #tile-tray {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      flex: 1;
+    }
+
+    .tray-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 66px;
+      min-height: 52px;
+      padding: 5px 10px;
+      border-radius: 12px;
+      border: 2px solid #d49b38;
+      background: linear-gradient(180deg, #fff3cf 0%, #ecc168 100%);
+      color: #2d1408;
+      cursor: grab;
+      touch-action: none;
+      box-shadow: 0 4px 0 #8a5616, 0 5px 12px rgba(0, 0, 0, 0.4);
+      transition: transform 0.1s ease, filter 0.12s ease;
+    }
+
+    .tray-tile:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+    }
+
+    .tray-tile:active {
+      cursor: grabbing;
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #8a5616;
+    }
+
+    .tile-glyph {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .tile-name {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 11px;
+      color: #5c2d12;
+      margin-top: 2px;
+    }
+
+    .desk-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .secondary-btn {
+      cursor: pointer;
+      min-height: 46px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(245, 208, 122, 0.45);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--cream-glow);
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 15px;
+      transition: background 0.15s ease;
+    }
+
+    .secondary-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .secondary-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    #btn-rehearse {
+      min-height: 48px;
+      padding: 10px 24px;
+      font-size: 16px;
+    }
+
+    /* Drag Ghost */
+    .drag-ghost {
+      position: fixed;
+      z-index: 999;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1.12);
+      min-width: 48px;
+      height: 48px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 2px solid #fff4c9;
+      background: linear-gradient(180deg, #ffeb9c 0%, #e5a730 100%);
+      color: #2b1206;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 203, 82, 0.6);
+    }
+
+    /* ======================== ACT / CURTAIN CALL MODAL ======================== */
+    #modal-overlay {
+      pointer-events: auto;
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(18, 5, 8, 0.65);
+    }
+
+    .modal-card {
+      max-width: 490px;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(66, 15, 24, 0.96) 0%, rgba(32, 9, 14, 0.98) 100%);
+      border: 3px solid var(--gold-bright);
+      border-radius: 22px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), 0 0 32px rgba(255, 203, 82, 0.2);
+    }
+
+    #modal-title {
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 34px;
+      margin: 0 0 8px;
+      color: var(--gold-bright);
+    }
+
+    #modal-subtitle {
+      font-size: 16px;
+      line-height: 1.45;
+      color: #f6e6cb;
+      margin: 0 0 18px;
+    }
+
+    #modal-stats {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1.5px solid rgba(245, 208, 122, 0.45);
+      border-radius: 14px;
+      padding: 10px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 130px;
+    }
+
+    .stat-pill span {
+      font-size: 12px;
+      color: #d9be92;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .stat-pill strong {
+      font-size: 20px;
+      color: var(--gold-bright);
+    }
+
+    /* ======================== COMPACT LANDSCAPE PHONE (844x390) ======================== */
+    @media (max-height: 460px) {
+      #hud-bar {
+        padding: 6px 12px 4px 56px;
+      }
+      .hud-pill, .hud-btn {
+        font-size: 12px;
+        padding: 4px 10px;
+        min-height: 32px;
+      }
+      #teleprompter-desk {
+        padding: 6px 12px 8px;
+        gap: 5px;
+      }
+      .desk-inner {
+        gap: 5px;
+      }
+      .prompter-screen {
+        padding: 8px 12px;
+        min-height: 52px;
+      }
+      #prompter-line {
+        font-size: 18px;
+        line-height: 1.45;
+      }
+      .drop-slot {
+        min-width: 28px;
+        height: 32px;
+        font-size: 19px;
+      }
+      #director-feedback {
+        font-size: 12px;
+        padding: 4px 10px;
+      }
+      .tray-tile {
+        min-width: 56px;
+        min-height: 44px;
+        padding: 3px 8px;
+      }
+      .tile-glyph {
+        font-size: 20px;
+      }
+      .tile-name {
+        font-size: 10px;
+      }
+      #btn-rehearse, .secondary-btn {
+        min-height: 44px;
+        padding: 6px 14px;
+        font-size: 14px;
+      }
+      .title-plaque {
+        padding: 18px 22px;
+      }
+      .title-heading {
+        font-size: 28px;
+      }
+      .title-desc {
+        font-size: 14px;
+        margin-bottom: 14px;
+      }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="stage-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <header id="hud-bar" class="hidden">
+      <div class="hud-group">
+        <div id="hud-act" class="hud-pill gold">Act I</div>
+        <div id="hud-cue" class="hud-pill">Cue 1 / 8</div>
+      </div>
+      <div class="hud-group">
+        <div id="hud-stars" class="hud-pill gold">★ 0 / 24</div>
+        <div id="hud-score" class="hud-pill">0 pts</div>
+        <button id="btn-mute" class="hud-btn" type="button" aria-label="Toggle Sound">🔊 Sound</button>
+      </div>
+    </header>
+
+    <!-- Title Overlay over live animated puppet stage -->
+    <section id="title-overlay">
+      <div class="title-plaque">
+        <div class="title-eyebrow">Puppet Theater Script Desk</div>
+        <h1 class="title-heading">Curtain Call Quotes</h1>
+        <p class="title-desc">
+          You're the script supervisor! Drag quotation marks, commas, and end marks onto the glowing teleprompter so Barnaby and Pip perform every line right on cue.
+        </p>
+        <button id="btn-start" class="primary-cta" type="button" disabled>
+          Raise the Curtain
+        </button>
+      </div>
+    </section>
+
+    <!-- Script-Supervisor Teleprompter Desk -->
+    <section id="teleprompter-desk" class="hidden" aria-label="Script Teleprompter Desk">
+      <div class="desk-inner">
+        <div class="desk-header">
+          <div id="desk-cue-tag">Act I: Opening Rehearsal · Cue 1</div>
+          <div class="tempo-wrap">
+            <span id="tempo-label">Timing Bonus Ready</span>
+            <div class="tempo-bar"><div id="tempo-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="prompter-screen">
+          <div id="prompter-line" role="group" aria-label="Dialogue line to punctuate"></div>
+        </div>
+
+        <div id="director-feedback" class="tone-neutral" aria-live="polite"></div>
+
+        <div class="desk-controls">
+          <div id="tile-tray" aria-label="Punctuation tiles"></div>
+          <div class="desk-actions">
+            <button id="btn-clear" class="secondary-btn" type="button">Clear</button>
+            <button id="btn-rehearse" class="primary-cta" type="button">Rehearse!</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Act Complete / Curtain Call Modal -->
+    <section id="modal-overlay" class="hidden">
+      <div class="modal-card">
+        <h2 id="modal-title">Act I Complete!</h2>
+        <p id="modal-subtitle"></p>
+        <div id="modal-stats"></div>
+        <button id="btn-modal-action" class="primary-cta" type="button">Continue</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
